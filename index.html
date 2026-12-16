@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>NEON SURVIVOR: OVERDRIVE</title>
 <style>
   * {
@@ -836,6 +836,15 @@ function resize() {
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 150));
 resize();
+
+// iPad/Safari zoom protection: keep accidental double-taps and Safari
+// multi-touch gesture events from zooming the game page.
+document.addEventListener('dblclick', e => {
+  e.preventDefault();
+}, { passive: false });
+['gesturestart', 'gesturechange', 'gestureend'].forEach(type => {
+  document.addEventListener(type, e => e.preventDefault(), { passive: false });
+});
 
 // Input Tracking
 const keys = {};

@@ -593,7 +593,12 @@
   body.device-compact-shop .shop-panel { padding:clamp(7px,1.3vh,14px); gap:6px; }
   body.device-compact-shop .shop-item { padding:7px; }
   body.device-compact-shop .shop-item small { font-size:10px; }
-  #device-layout { font:inherit; }
+  #device-layout { font:inherit; width:min(58%,260px); min-width:155px; padding:10px 12px; border-radius:10px; background:#111b36; color:#eaf7ff; border:1px solid #00dfff88; }
+  .settings-section-title { max-width:440px; margin:17px auto 5px; padding-bottom:6px; border-bottom:1px solid #00dfff55; color:#76f5ff; font-size:11px; font-weight:900; letter-spacing:2px; text-align:left; }
+  .settings-hint { max-width:440px; margin:-5px auto 12px; color:#aab5d2; font-size:11px; line-height:1.45; text-align:left; }
+  #settings-screen .menu-panel { max-height:calc(100vh - 24px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .device-setting-row { align-items:center; }
+  @media(max-width:520px) { .device-setting-row { gap:8px; } #device-layout { width:58%; min-width:135px; font-size:12px; } }
   @media (orientation:landscape) {
     body.device-phone .shop-grid, body.device-tablet .shop-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   }
@@ -685,11 +690,14 @@
  <div class="menu-panel">
   <div class="title" style="font-size:clamp(28px,5vw,42px)">SETTINGS</div>
   <div class="subtitle">Tune your survival experience</div>
+  <div class="settings-section-title">DEVICE TYPE</div>
+  <div class="settings-row device-setting-row"><label for="device-layout">Choose your device</label><select id="device-layout" aria-label="Choose device layout"><option value="auto">Auto detect</option><option value="phone">Phone</option><option value="tablet">iPad / Tablet</option><option value="computer">Computer</option></select></div>
+  <div class="settings-hint">Choose Phone, iPad / Tablet or Computer to adjust controls and shop layout. Auto detect chooses for you.</div>
+  <div class="settings-row"><label for="compact-shop-toggle">Compact Space Gear Shop</label><input id="compact-shop-toggle" type="checkbox" checked></div>
+  <div class="settings-section-title">GAMEPLAY & DISPLAY</div>
   <div class="settings-row"><label for="fx-toggle">Visual effects</label><input id="fx-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="shake-toggle">Screen shake</label><input id="shake-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="autoaim-toggle">Auto-aim</label><input id="autoaim-toggle" type="checkbox" checked></div>
-  <div class="settings-row"><label for="device-layout">Device layout</label><select id="device-layout" style="max-width:58%;padding:9px 12px;border-radius:10px;background:#111b36;color:#eaf7ff;border:1px solid #00dfff88"><option value="auto">Auto detect</option><option value="phone">Phone / small touchscreen</option><option value="tablet">iPad / large touchscreen</option><option value="computer">Computer / keyboard</option></select></div>
-  <div class="settings-row"><label for="compact-shop-toggle">Compact Space Gear Shop</label><input id="compact-shop-toggle" type="checkbox" checked></div>
   <div class="settings-row" style="display:block;text-align:center;margin-top:22px">
    <button id="fullscreen-toggle" type="button" style="width:min(100%,360px);padding:14px 18px;font-size:15px">⛶ ENTER FULLSCREEN</button>
    <div id="fullscreen-status" role="status" aria-live="polite" style="font-size:11px;color:#aab5d2;line-height:1.5;margin:9px auto;max-width:380px">Try to hide the browser bars for a bigger play area.</div>
@@ -1981,7 +1989,7 @@ const game = {
     const applyDevicePreferences = () => {
       let mode = devicePrefs.mode || 'auto';
       if (mode === 'auto') {
-        const coarse = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+        const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || navigator.maxTouchPoints > 0;
         const small = Math.min(window.innerWidth, window.innerHeight) < 600;
         mode = coarse ? (small ? 'phone' : 'tablet') : 'computer';
       }
@@ -1990,6 +1998,9 @@ const game = {
       if (devicePrefs.compactShop) document.body.classList.add('device-compact-shop');
     };
     const saveDevicePreferences = () => { try { localStorage.setItem('ns_device_preferences', JSON.stringify(devicePrefs)); } catch(e) {} };
+    if (devicePrefs.mode === 'mobile') devicePrefs.mode = 'phone';
+    if (devicePrefs.mode === 'desktop') devicePrefs.mode = 'computer';
+    if (!['auto','phone','tablet','computer'].includes(devicePrefs.mode)) devicePrefs.mode = 'auto';
     deviceSelect.value = devicePrefs.mode || 'auto';
     compactShopToggle.checked = devicePrefs.compactShop !== false;
     deviceSelect.addEventListener('change', () => { devicePrefs.mode = deviceSelect.value; saveDevicePreferences(); applyDevicePreferences(); });

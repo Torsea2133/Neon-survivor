@@ -504,6 +504,38 @@
   .save-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:12px; }
   .save-actions button { flex:1 1 130px; min-height:42px; border:1px solid #00dff5; border-radius:10px; color:#fff; background:linear-gradient(135deg,#07516a,#39205f); font-weight:900; }
   #save-status { min-height:18px; color:#83ffc4; font-size:12px; margin-top:8px; }
+
+  /* Responsive device layouts and scroll-safe shop */
+  #settings-screen, #shop-screen { overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; justify-content:flex-start; padding: max(14px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)); }
+  #settings-screen .menu-panel { width:min(620px,96vw); max-height:none; overflow:visible; margin:auto; }
+  .settings-section-title { width:min(440px,94%); margin:18px auto 5px; padding-bottom:6px; border-bottom:1px solid #00eaff55; color:#8efaff; font-size:11px; font-weight:900; letter-spacing:2px; text-align:left; }
+  .settings-row { width:min(440px,94%); flex-wrap:wrap; }
+  .settings-row select { max-width:58%; min-width:145px; padding:9px 10px; border-radius:9px; border:1px solid #00eaff77; background:#101a32; color:#fff; }
+  .settings-row input[type=checkbox] { width:22px; height:22px; accent-color:#00eaff; }
+  #shop-screen { gap:8px; }
+  #shop-screen .title, #shop-screen .subtitle, #shop-screen .shop-balance { flex-shrink:0; }
+  #shop-screen .shop-grid { flex:0 1 auto; max-height:min(56vh,520px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:4px; }
+  #shop-screen .home-actions { flex-shrink:0; width:min(820px,96vw); margin:4px auto; }
+  #shop-screen .shop-note { flex-shrink:0; margin:0 0 4px; }
+  .device-mobile #touch-controls, .device-tablet #touch-controls { display:block; }
+  .device-desktop #touch-controls { display:none !important; }
+  .device-mobile .shop-grid { grid-template-columns:repeat(2,minmax(0,1fr)); width:min(560px,96vw); max-height:48vh !important; }
+  .device-mobile .shop-item { min-width:0; padding:9px 6px; }
+  .device-mobile .shop-item strong { font-size:12px; }
+  .device-mobile .shop-item small { font-size:10px; min-height:0; }
+  .device-mobile #shop-screen .title { font-size:clamp(23px,6vw,32px) !important; }
+  .device-mobile #shop-screen .home-actions { flex-direction:column; gap:7px; }
+  .device-mobile #shop-screen .home-actions button { width:100%; min-height:40px; }
+  .device-tablet .shop-grid { grid-template-columns:repeat(3,minmax(0,1fr)); max-height:55vh; }
+  .device-compact-shop #shop-screen .shop-grid { max-height:45vh; }
+  @media (max-height:620px) {
+    #shop-screen .shop-grid { max-height:38vh !important; }
+    #shop-screen .title { font-size:24px !important; }
+    #shop-screen .subtitle { margin:0 0 4px; }
+    #shop-screen .shop-balance { margin:0 0 4px; }
+    #shop-screen .home-actions button { padding:8px 10px; }
+  }
+
 </style>
 </head>
 <body>
@@ -591,9 +623,14 @@
  <div class="menu-panel">
   <div class="title" style="font-size:clamp(28px,5vw,42px)">SETTINGS</div>
   <div class="subtitle">Tune your survival experience</div>
+  <div class="settings-section-title">DEVICE LAYOUT</div>
+  <div class="settings-row"><label for="device-mode">Control layout</label><select id="device-mode"><option value="auto">Auto detect</option><option value="mobile">Phone / touchscreen</option><option value="tablet">Tablet / large touchscreen</option><option value="desktop">Computer / keyboard</option></select></div>
+  <div class="settings-row"><label for="compact-shop-toggle">Compact shop layout</label><input id="compact-shop-toggle" type="checkbox" checked></div>
+  <div class="settings-section-title">GAMEPLAY & DISPLAY</div>
   <div class="settings-row"><label for="fx-toggle">Visual effects</label><input id="fx-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="shake-toggle">Screen shake</label><input id="shake-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="autoaim-toggle">Auto-aim</label><input id="autoaim-toggle" type="checkbox" checked></div>
+  <div class="settings-row"><label for="sound-toggle">Game sound</label><input id="sound-toggle" type="checkbox" checked></div>
   <button id="settings-back">← HOME</button>
  </div>
 </div>
@@ -649,7 +686,7 @@ const Sound = {
     }
   },
   playPew(freq = 600, duration = 0.08, styleOverride = null) {
-    if (!this.ctx) return;
+    if (!nsSettings.sound || !this.ctx) return;
     try {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -667,7 +704,7 @@ const Sound = {
     } catch(e) {}
   },
   playBoom(duration = 0.3) {
-    if (!this.ctx) return;
+    if (!nsSettings.sound || !this.ctx) return;
     try {
       // Noise burst for explosion
       const bufferSize = this.ctx.sampleRate * duration;
@@ -695,7 +732,7 @@ const Sound = {
     } catch(e) {}
   },
   playGem() {
-    if (!this.ctx) return;
+    if (!nsSettings.sound || !this.ctx) return;
     try {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -713,7 +750,7 @@ const Sound = {
     } catch(e) {}
   },
   playLevelUp() {
-    if (!this.ctx) return;
+    if (!nsSettings.sound || !this.ctx) return;
     try {
       const chord = [440, 554.37, 659.25, 880];
       chord.forEach((freq, idx) => {
@@ -731,7 +768,7 @@ const Sound = {
     } catch(e) {}
   },
   playDash() {
-    if (!this.ctx) return;
+    if (!nsSettings.sound || !this.ctx) return;
     try {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -846,6 +883,31 @@ document.addEventListener('dblclick', e => {
   document.addEventListener(type, e => e.preventDefault(), { passive: false });
 });
 
+// Persistent settings. Defaults preserve the original game feel.
+const NS_SETTINGS_DEFAULTS = { deviceMode:'auto', compactShop:true, visualEffects:true, screenShake:true, autoAim:true, sound:true };
+let nsSettings = (() => { try { return {...NS_SETTINGS_DEFAULTS, ...JSON.parse(localStorage.getItem('ns_settings') || '{}')}; } catch(e) { return {...NS_SETTINGS_DEFAULTS}; } })();
+function saveNSSettings(){ try { localStorage.setItem('ns_settings', JSON.stringify(nsSettings)); } catch(e){} }
+function applyDeviceLayout(){
+  const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+  const mode = nsSettings.deviceMode === 'auto' ? (coarse ? (Math.min(innerWidth,innerHeight)<520?'mobile':'tablet') : 'desktop') : nsSettings.deviceMode;
+  document.body.classList.remove('device-mobile','device-tablet','device-desktop','device-compact-shop');
+  document.body.classList.add('device-'+mode);
+  if(nsSettings.compactShop) document.body.classList.add('device-compact-shop');
+  const controls=document.getElementById('touch-controls');
+  if(controls) controls.style.display = mode==='desktop' ? 'none' : 'block';
+}
+function syncSettingsUI(){
+  const map={'device-mode':'deviceMode','compact-shop-toggle':'compactShop','fx-toggle':'visualEffects','shake-toggle':'screenShake','autoaim-toggle':'autoAim','sound-toggle':'sound'};
+  Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el[el.type==='checkbox'?'checked':'value']=nsSettings[key];});
+  applyDeviceLayout();
+}
+function bindSettingsUI(){
+  const map={'device-mode':'deviceMode','compact-shop-toggle':'compactShop','fx-toggle':'visualEffects','shake-toggle':'screenShake','autoaim-toggle':'autoAim','sound-toggle':'sound'};
+  Object.entries(map).forEach(([id,key])=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('change',()=>{nsSettings[key]=el.type==='checkbox'?el.checked:el.value;saveNSSettings();applyDeviceLayout();});});
+  syncSettingsUI();
+}
+window.addEventListener('resize',()=>{if(nsSettings.deviceMode==='auto')applyDeviceLayout();});
+
 // Input Tracking
 const keys = {};
 const mouse = { x: width / 2, y: height / 2, isDown: false };
@@ -901,7 +963,7 @@ function isTouchDevice() {
 }
 function getAimPoint() {
   // On touchscreens, automatically aim at the nearest enemy.
-  if (isTouchDevice() && game.enemies.length) {
+  if (nsSettings.autoAim && isTouchDevice() && game.enemies.length) {
     let nearest = null, nearestDist = Infinity;
     for (const enemy of game.enemies) {
       const d = (enemy.x-player.x)**2 + (enemy.y-player.y)**2;
@@ -1867,6 +1929,7 @@ const game = {
     ['import-save','editor-import'].forEach(id=>{const el=document.getElementById(id);if(el)el.onclick=()=>this.importSave();});
     document.getElementById('save-close').onclick=()=>document.getElementById('save-modal').classList.add('hidden');
     this.setupQuietConsole();
+    bindSettingsUI();
     document.getElementById('save-apply').onclick=()=>this.applyImportedSave();
     document.getElementById('save-copy').onclick=async()=>{const field=document.getElementById('save-code'),status=document.getElementById('save-status');field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(field.value);status.textContent='Copied! Keep this code somewhere safe.';}else{const ok=document.execCommand('copy');status.textContent=ok?'Copied! Keep this code somewhere safe.':'Code selected — use Copy from your browser menu.';}}catch(e){status.textContent='Code selected — use Copy from your browser menu.';}};
     document.getElementById('settings-open').onclick = () => { document.getElementById('start-screen').classList.add('hidden'); document.getElementById('settings-screen').classList.remove('hidden'); };
@@ -2347,11 +2410,11 @@ const game = {
       // Camera smoothly follows player with screen shake
       this.camX = player.x - width / 2;
       this.camY = player.y - height / 2;
-      if (this.screenShake > 0) {
+      if (nsSettings.screenShake && this.screenShake > 0) {
         this.camX += (Math.random() - 0.5) * this.screenShake;
         this.camY += (Math.random() - 0.5) * this.screenShake;
         this.screenShake = Math.max(0, this.screenShake - dt * 25);
-      }
+      } else if (!nsSettings.screenShake) { this.screenShake = 0; }
 
       // Update Bullets & Collisions
       for (let i = this.bullets.length - 1; i >= 0; i--) {
@@ -2486,7 +2549,7 @@ const game = {
     this.gems.forEach(g => g.draw(ctx, this.camX, this.camY));
 
     // Render Particles
-    this.particles.forEach(p => p.draw(ctx, this.camX, this.camY));
+    if (nsSettings.visualEffects) this.particles.forEach(p => p.draw(ctx, this.camX, this.camY));
 
     // Render shop currency
     this.coinsOnGround.forEach(c => c.draw(ctx, this.camX, this.camY));

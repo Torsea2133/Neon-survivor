@@ -228,6 +228,12 @@
     touch-action: none;
   }
   #dash-touch:active { background: rgba(255,0,85,0.65); transform: scale(.96); }
+  #bomb-launch{position:absolute;right:max(34px,env(safe-area-inset-right));bottom:calc(max(48px,env(safe-area-inset-bottom)) + 100px);z-index:25;min-width:88px;height:48px;padding:0 14px;border:2px solid #ffd76a;border-radius:24px;background:linear-gradient(135deg,#a84c12,#f0a51c);color:#fff;font-weight:1000;letter-spacing:1px;box-shadow:0 0 20px #ffb52c66;touch-action:none;display:none}
+  #bomb-trajectory-mode{position:absolute;right:max(34px,env(safe-area-inset-right));bottom:calc(max(48px,env(safe-area-inset-bottom)) + 155px);z-index:26;display:none;gap:7px}
+  #bomb-trajectory-mode button{width:48px;height:42px;border:1px solid #7defff;border-radius:12px;background:#101d35;color:#eafaff;font-size:22px;font-weight:900;touch-action:manipulation}
+  #bomb-trajectory-mode button.active{background:#087e9a;border-color:#fff;box-shadow:0 0 12px #00eaff88}
+  #bomb-launch.aiming{background:linear-gradient(135deg,#a51e55,#ff8a23);border-color:#ffb5d0}
+
   @media (pointer: coarse), (max-width: 900px) {
     #touch-controls { display: block; }
     .dash-indicator { left: 180px; bottom: 20px; font-size: 10px; }
@@ -651,6 +657,8 @@
   </div>
   <button id="dash-touch" type="button">DASH</button>
 </div>
+<button id="bomb-launch" type="button">💣 LAUNCH</button>
+<div id="bomb-trajectory-mode"><button id="bomb-straight" class="active" type="button" aria-label="Straight trajectory">╱</button><button id="bomb-curve" type="button" aria-label="Curved trajectory">⌒</button></div>
 
 <!-- HOME SCREEN -->
 <div id="start-screen" class="overlay-screen">
@@ -1768,6 +1776,8 @@ class Enemy {
   destroy() {
     Sound.playBoom(0.2);
     game.kills++;
+    // Glitchlings have a 4% chance to drop the single map bomb.
+    if(this.type==='glitchling' && !game.bombOnGround && !game.hasBomb && game.bombSpawnCooldown<=0 && Math.random()<0.04){game.bombOnGround={x:this.x,y:this.y,pulse:0};game.showToast('💣 RARE DROP: BOMB!');}
     game.score += this.xpValue * 8;
 
     // Spawn Explosive Particles
@@ -1971,6 +1981,15 @@ const game = {
   toastTimer: null,
   particles: [],
   damageTexts: [],
+  bombOnGround: null,
+  hasBomb: false,
+  bombSpawnCooldown: 0,
+  bombAimCooldown: 0,
+  bombAiming: false,
+  bombAimTime: 0,
+  bombAimPoint: null,
+  bombTrajectory: 'straight',
+  thrownBombs: [],
 
   init() {
     document.getElementById('editor-open').onclick = () => { this.showEditor(); };
@@ -2048,6 +2067,15 @@ const game = {
     document.getElementById('shop-open').onclick = () => this.openShop();
     document.getElementById('shop-close').onclick = () => this.closeShop();
     document.getElementById('shop-home').onclick = () => this.returnHomeFromShop();
+    const bombButton=document.getElementById('bomb-launch');
+    const trajectoryButtons=document.getElementById('bomb-trajectory-mode');
+    const setTrajectory=(mode)=>{this.bombTrajectory=mode;document.getElementById('bomb-straight').classList.toggle('active',mode==='straight');document.getElementById('bomb-curve').classList.toggle('active',mode==='curve');};
+    document.getElementById('bomb-straight').onclick=()=>setTrajectory('straight');
+    document.getElementById('bomb-curve').onclick=()=>setTrajectory('curve');
+    bombButton.addEventListener('pointerdown',e=>{e.preventDefault();if(this.state!=='PLAYING'||!this.hasBomb)return;if(!this.bombAiming){if(this.bombAimCooldown>0){this.showToast('AIMING SYSTEM RECHARGING');return;}this.bombAiming=true;this.bombAimTime=0;this.bombAimPoint={x:player.x+260,y:player.y};bombButton.classList.add('aiming');bombButton.textContent='THROW!';trajectoryButtons.style.display='flex';}else this.launchBomb();});
+    canvas.addEventListener('pointerdown',e=>{if(!this.bombAiming)return;e.preventDefault();canvas.setPointerCapture?.(e.pointerId);this.updateBombAimFromPointer(e);});
+    canvas.addEventListener('pointermove',e=>{if(!this.bombAiming)return;e.preventDefault();this.updateBombAimFromPointer(e);});
+    document.getElementById('bomb-launch').style.display='none';
     this.updateGoldDisplays();
     requestAnimationFrame(t => this.loop(t));
   },
@@ -2289,6 +2317,8 @@ const game = {
     this.bullets = [];
     this.gems = [];
     this.coinsOnGround = [];
+    this.bombOnGround = null; this.hasBomb=false; this.bombSpawnCooldown=0; this.bombAimCooldown=0; this.bombAiming=false; this.bombAimTime=0; this.bombAimPoint=null; this.thrownBombs=[];
+    document.getElementById('bomb-launch').style.display='none'; document.getElementById('bomb-trajectory-mode').style.display='none';
     this.particles = [];
     this.damageTexts = [];
     this.state = 'PLAYING';
@@ -2492,6 +2522,18 @@ const game = {
     }
   },
 
+  updateBombAimFromPointer(e){const r=canvas.getBoundingClientRect();const sx=(e.clientX-r.left)*(width/r.width),sy=(e.clientY-r.top)*(height/r.height);this.bombAimPoint={x:sx+this.camX,y:sy+this.camY};},
+  bombPathPoint(t){const a={x:player.x,y:player.y},b=this.bombAimPoint||{x:player.x+260,y:player.y};if(this.bombTrajectory==='straight')return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,offset=Math.min(145,len*.42),cx=(a.x+b.x)/2-(dy/len)*offset,cy=(a.y+b.y)/2+(dx/len)*offset,u=1-t;return{x:u*u*a.x+2*u*t*cx+t*t*b.x,y:u*u*a.y+2*u*t*cy+t*t*b.y};},
+  launchBomb(){if(!this.bombAiming||!this.hasBomb)return;const end=this.bombAimPoint||{x:player.x+260,y:player.y};const dx=end.x-player.x,dy=end.y-player.y,len=Math.hypot(dx,dy)||1;const range=Math.max(150,Math.min(520,len));this.bombAimPoint={x:player.x+dx/len*range,y:player.y+dy/len*range};this.thrownBombs.push({x:player.x,y:player.y,t:0,duration:.72,trajectory:this.bombTrajectory,startX:player.x,startY:player.y,endX:this.bombAimPoint.x,endY:this.bombAimPoint.y});this.hasBomb=false;this.bombAiming=false;this.bombAimTime=0;this.bombSpawnCooldown=3;this.bombAimCooldown=0;document.getElementById('bomb-launch').style.display='none';document.getElementById('bomb-launch').classList.remove('aiming');document.getElementById('bomb-launch').textContent='💣 LAUNCH';document.getElementById('bomb-trajectory-mode').style.display='none';this.showToast('BOMB AWAY!');},
+  explodeBomb(b){const radius=205,damage=285;for(let i=this.enemies.length-1;i>=0;i--){const e=this.enemies[i],d=Math.hypot(e.x-b.x,e.y-b.y);if(d<=radius+e.radius){const amount=damage*(1-.38*Math.min(1,d/radius));if(e.takeDamage(amount)){if(e===this.activeBoss){this.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}this.enemies.splice(i,1);}}}const selfDist=Math.hypot(player.x-b.x,player.y-b.y);if(selfDist<radius+player.radius)player.takeDamage(115*(1-.35*Math.min(1,selfDist/radius)));for(let i=0;i<42;i++){const a=Math.random()*Math.PI*2,sp=55+Math.random()*330;this.particles.push(new Particle(b.x+Math.cos(a)*8,b.y+Math.sin(a)*8,i%3?'#ffb52c':'#ff5a9c',3+Math.random()*5,sp,.65));}this.screenShake=Math.max(this.screenShake,18);Sound.playBoom(.8);},
+  updateBombSystem(realDt){if(this.bombSpawnCooldown>0)this.bombSpawnCooldown=Math.max(0,this.bombSpawnCooldown-realDt);if(this.bombAimCooldown>0)this.bombAimCooldown=Math.max(0,this.bombAimCooldown-realDt);if(this.bombAiming){this.bombAimTime+=realDt;if(this.bombAimTime>=5){this.bombAiming=false;this.bombAimCooldown=3;document.getElementById('bomb-launch').style.display='block';document.getElementById('bomb-launch').classList.remove('aiming');document.getElementById('bomb-launch').textContent='💣 LAUNCH';document.getElementById('bomb-trajectory-mode').style.display='none';this.showToast('AIMING TIMED OUT — TRY AGAIN IN 3s');}}
+    if(this.bombOnGround){this.bombOnGround.pulse+=realDt*4;if(Math.hypot(player.x-this.bombOnGround.x,player.y-this.bombOnGround.y)<player.radius+22){this.bombOnGround=null;this.hasBomb=true;const b=document.getElementById('bomb-launch');b.style.display='block';b.textContent='💣 LAUNCH';this.showToast('BOMB COLLECTED — READY TO THROW!');}}
+    for(let i=this.thrownBombs.length-1;i>=0;i--){const b=this.thrownBombs[i];b.t+=realDt/.72;const t=Math.min(1,b.t);const a={x:b.startX,y:b.startY},z={x:b.endX,y:b.endY};if(b.trajectory==='straight'){b.x=a.x+(z.x-a.x)*t;b.y=a.y+(z.y-a.y)*t;}else{const dx=z.x-a.x,dy=z.y-a.y,len=Math.hypot(dx,dy)||1,off=Math.min(145,len*.42),cx=(a.x+z.x)/2-(dy/len)*off,cy=(a.y+z.y)/2+(dx/len)*off,u=1-t;b.x=u*u*a.x+2*u*t*cx+t*t*z.x;b.y=u*u*a.y+2*u*t*cy+t*t*z.y;}if(t>=1){this.explodeBomb(b);this.thrownBombs.splice(i,1);}}
+  },
+  drawBombs(){if(this.bombOnGround){const b=this.bombOnGround,x=b.x-this.camX,y=b.y-this.camY;ctx.save();ctx.shadowColor='#ffb52c';ctx.shadowBlur=18+Math.sin(b.pulse)*5;ctx.fillStyle='#ffb52c';ctx.beginPath();ctx.arc(x,y,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='#4b1732';ctx.fillRect(x-4,y-4,8,8);ctx.fillStyle='#fff0a8';ctx.beginPath();ctx.arc(x-3,y-4,2,0,Math.PI*2);ctx.fill();ctx.restore();}
+    for(const b of this.thrownBombs){ctx.save();ctx.shadowColor='#ffb52c';ctx.shadowBlur=22;ctx.fillStyle='#ff9f1c';ctx.beginPath();ctx.arc(b.x-this.camX,b.y-this.camY,10,0,Math.PI*2);ctx.fill();ctx.restore();}
+    if(this.bombAiming&&this.bombAimPoint){const start={x:player.x-this.camX,y:player.y-this.camY},end={x:this.bombAimPoint.x-this.camX,y:this.bombAimPoint.y-this.camY};ctx.save();ctx.strokeStyle=this.bombTrajectory==='curve'?'#ffb52c':'#7df7ff';ctx.lineWidth=3;ctx.setLineDash([9,7]);ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(start.x,start.y);if(this.bombTrajectory==='curve'){const dx=end.x-start.x,dy=end.y-start.y,len=Math.hypot(dx,dy)||1,off=Math.min(145,len*.42),cx=(start.x+end.x)/2-(dy/len)*off,cy=(start.y+end.y)/2+(dx/len)*off;ctx.quadraticCurveTo(cx,cy,end.x,end.y);}else ctx.lineTo(end.x,end.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(end.x,end.y,5,0,Math.PI*2);ctx.fill();ctx.restore();}},
+
   formatTime(secs) {
     const m = Math.floor(secs / 60);
     const s = Math.floor(secs % 60);
@@ -2501,10 +2543,12 @@ const game = {
   lastTime: 0,
   loop(timestamp) {
     if (!this.lastTime) this.lastTime = timestamp;
-    const dt = Math.min(0.1, (timestamp - this.lastTime) / 1000);
+    const realDt = Math.min(0.1, (timestamp - this.lastTime) / 1000);
     this.lastTime = timestamp;
+    const dt = realDt * (this.bombAiming ? 0.12 : 1);
 
     if (this.state === 'PLAYING') {
+      this.updateBombSystem(realDt);
       this.time += dt;
       this.spawnWave(dt);
       player.update(dt);
@@ -2661,6 +2705,9 @@ const game = {
 
     // Render Enemies
     this.enemies.forEach(e => e.draw(ctx, this.camX, this.camY));
+
+    // Render throwable bomb and trajectory preview.
+    this.drawBombs();
 
     // Render Player
     if (this.state !== 'GAME_OVER') {

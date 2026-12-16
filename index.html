@@ -669,9 +669,9 @@
   <div class="settings-row"><label for="fx-toggle">Visual effects</label><input id="fx-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="shake-toggle">Screen shake</label><input id="shake-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="autoaim-toggle">Auto-aim</label><input id="autoaim-toggle" type="checkbox" checked></div>
-  <div class="settings-row" style="display:block;text-align:center;margin-top:24px">
+  <div class="settings-row" style="display:block;text-align:center;margin-top:22px">
    <button id="fullscreen-toggle" type="button" style="width:min(100%,360px);padding:14px 18px;font-size:15px">⛶ ENTER FULLSCREEN</button>
-   <div id="fullscreen-status" role="status" style="font-size:11px;color:#aab5d2;line-height:1.5;margin:8px auto;max-width:380px">Hide browser controls where your browser supports fullscreen.</div>
+   <div id="fullscreen-status" role="status" aria-live="polite" style="font-size:11px;color:#aab5d2;line-height:1.5;margin:9px auto;max-width:380px">Try to hide the browser bars for a bigger play area.</div>
   </div>
   <button id="settings-back">← HOME</button>
  </div>
@@ -1952,33 +1952,687 @@ const game = {
     document.getElementById('save-apply').onclick=()=>this.applyImportedSave();
     document.getElementById('save-copy').onclick=async()=>{const field=document.getElementById('save-code'),status=document.getElementById('save-status');field.focus();field.select();field.setSelectionRange(0,field.value.length);try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(field.value);status.textContent='Copied! Keep this code somewhere safe.';}else{const ok=document.execCommand('copy');status.textContent=ok?'Copied! Keep this code somewhere safe.':'Code selected — use Copy from your browser menu.';}}catch(e){status.textContent='Code selected — use Copy from your browser menu.';}};
     document.getElementById('settings-open').onclick = () => { document.getElementById('start-screen').classList.add('hidden'); document.getElementById('settings-screen').classList.remove('hidden'); };
+    const fullscreenButton = document.getElementById('fullscreen-toggle');
+    const fullscreenStatus = document.getElementById('fullscreen-status');
+    const fullscreenActive = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const updateFullscreenButton = () => {
+      fullscreenButton.textContent = fullscreenActive() ? '⛶ EXIT FULLSCREEN' : '⛶ ENTER FULLSCREEN';
+      if (fullscreenActive()) fullscreenStatus.textContent = 'Fullscreen is active. Tap the button again to exit.';
+    };
+    fullscreenButton.onclick = async () => {
+      try {
+        if (fullscreenActive()) {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else {
+          const target = document.documentElement;
+          if (target.requestFullscreen) await target.requestFullscreen();
+          else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+          else {
+            fullscreenStatus.textContent = 'Safari on iPhone/iPad does not allow a webpage to hide its browser bars with this button. Use Share → Add to Home Screen, then open the game from its Home Screen icon for the app-style full-screen view.';
+            return;
+          }
+        }
+        updateFullscreenButton();
+      } catch (error) {
+        fullscreenStatus.textContent = 'Fullscreen was blocked by your browser. On iPhone/iPad, use Share → Add to Home Screen, then launch the game from its icon.';
+      }
+    };
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
     document.getElementById('editor-back').onclick = () => { stopEditorPreview(); document.getElementById('editor-screen').classList.add('hidden'); document.getElementById('start-screen').classList.remove('hidden'); };
     document.getElementById('settings-back').onclick = () => { document.getElementById('settings-screen').classList.add('hidden'); document.getElementById('start-screen').classList.remove('hidden'); };
-    const fullscreenButton=document.getElementById('fullscreen-toggle');
-    const fullscreenStatus=document.getElementById('fullscreen-status');
-    const refreshFullscreenUI=()=>{
-      const active=!!(document.fullscreenElement || document.webkitFullscreenElement);
-      fullscreenButton.textContent=active?'⛶ EXIT FULLSCREEN':'⛶ ENTER FULLSCREEN';
-      fullscreenStatus.textContent=active?'Fullscreen is active. Tap again to leave it.':'Hide browser controls where your browser supports fullscreen.';
+    document.getElementById('start-btn').onclick = () => {
+      Sound.init();
+      this.startGame();
     };
-    fullscreenButton.onclick=async()=>{
-      try{
-        const active=!!(document.fullscreenElement || document.webkitFullscreenElement);
-        if(active){
-          if(document.exitFullscreen) await document.exitFullscreen();
-          else if(document.webkitExitFullscreen) document.webkitExitFullscreen();
-          refreshFullscreenUI();
-          return;
-        }
-        const target=document.documentElement;
-        if(target.requestFullscreen) await target.requestFullscreen();
-        else if(target.webkitRequestFullscreen) target.webkitRequestFullscreen();
-        else {
-          fullscreenStatus.textContent='This browser does not allow web pages to hide its controls. On iPhone/iPad, use Share → Add to Home Screen, then launch the game from its new Home Screen icon for an app-like full-screen view.';
-        }
-      }catch(error){
-        fullscreenStatus.textContent='Fullscreen was blocked by this browser. On iPhone/iPad, use Share → Add to Home Screen, then launch the game from its Home Screen icon.';
+    document.getElementById('restart-btn').onclick = () => {
+      Sound.init();
+      this.startGame();
+    };
+    document.getElementById('shop-open').onclick = () => this.openShop();
+    document.getElementById('shop-close').onclick = () => this.closeShop();
+    document.getElementById('shop-home').onclick = () => this.returnHomeFromShop();
+    this.updateGoldDisplays();
+    requestAnimationFrame(t => this.loop(t));
+  },
+
+  openSaveWindow(mode) {
+    const modal=document.getElementById('save-modal');
+    const field=document.getElementById('save-code');
+    const title=document.getElementById('save-title');
+    const desc=document.getElementById('save-description');
+    const apply=document.getElementById('save-apply');
+    const copy=document.getElementById('save-copy');
+    const status=document.getElementById('save-status');
+    status.textContent='';
+    if(mode==='export') {
+      const data={version:1,gold:this.intergalacticGold,owned:safeJSON('ns_owned_cosmetics',['cyan']),equipped:safeJSON('ns_equipped_cosmetics',{color:'cyan'}),color:GameStore.get('ns_equipped_color','#00f3ff'),core:GameStore.get('ns_equipped_core','#ff0055')};
+      const bytes=new TextEncoder().encode(JSON.stringify(data));
+      let binary=''; bytes.forEach(b=>binary+=String.fromCharCode(b));
+      field.value='NEON1-'+btoa(binary);
+      field.readOnly=true; title.textContent='EXPORT YOUR SAVE';
+      desc.textContent='Select and copy the entire code below. Keep it somewhere safe so you can restore your gold and cosmetics after reinstalling.';
+      copy.style.display='block'; apply.style.display='none';
+    } else {
+      field.value=''; field.readOnly=false; title.textContent='IMPORT YOUR SAVE';
+      desc.textContent='Paste the complete NEON1 save code into the box, then press IMPORT SAVE.';
+      copy.style.display='none'; apply.style.display='block';
+    }
+    modal.classList.remove('hidden');
+    setTimeout(()=>field.focus(),80);
+  },
+  exportSave() { this.openSaveWindow('export'); },
+  importSave() { this.openSaveWindow('import'); },
+  applyImportedSave() {
+    const field=document.getElementById('save-code');
+    const status=document.getElementById('save-status');
+    try {
+      const code=field.value.trim().replace(/\s+/g,'');
+      if(!code.startsWith('NEON1-')) throw new Error('prefix');
+      const binary=atob(code.slice(6));
+      const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+      const data=JSON.parse(new TextDecoder().decode(bytes));
+      if(data.version!==1 || !Array.isArray(data.owned) || !data.equipped || typeof data.equipped!=='object') throw new Error('shape');
+      const gold=Number(data.gold);
+      if(!Number.isFinite(gold) || gold<0) throw new Error('gold');
+      const validIds=new Set(['skin-leviathan','skin-titan','skin-mantis','skin-phantom','cyan','rose','gold','toxic','violet','ice','ember','mint','star','crown','alien','saturn','comet','hearts','spark','ghost','flame','holo','cap','royalhat','wizardhat','antenna','halo','visor','bandana','tinycrown','pixelglasses','starlight','blueglow','softpink','mintdust','voidmist','orbitdots','rainbowdash','level-nebula','level-arcade','level-matrix','damage-crimson','damage-glitch','damage-crt','sound-retro','sound-deep','sound-crystal']);
+      const owned=[...new Set(data.owned.filter(id=>validIds.has(id)))];
+      if(!owned.includes('cyan')) owned.unshift('cyan');
+      const allowed={skin:['skin-leviathan','skin-titan','skin-mantis','skin-phantom'],color:['cyan','rose','gold','toxic','violet','ice'],core:['ember','mint','star'],badge:['crown','alien','saturn'],hat:['cap','royalhat','wizardhat','antenna','halo','visor','bandana','tinycrown','pixelglasses'],trail:['comet','hearts','spark','starlight','blueglow','softpink','mintdust','voidmist','orbitdots','rainbowdash'],aura:['ghost','flame','holo'],levelup:['level-nebula','level-arcade','level-matrix'],damagefx:['damage-crimson','damage-glitch','damage-crt'],sound:['sound-retro','sound-deep','sound-crystal']};
+      const equipped={};
+      for(const [kind,ids] of Object.entries(allowed)) if(ids.includes(data.equipped[kind]) && owned.includes(data.equipped[kind])) equipped[kind]=data.equipped[kind];
+      this.intergalacticGold=Math.floor(gold);
+      GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));
+      GameStore.set('ns_owned_cosmetics',JSON.stringify(owned));
+      GameStore.set('ns_equipped_cosmetics',JSON.stringify(equipped));
+      const colorMap={cyan:'#00f3ff',rose:'#ff4fd8',gold:'#ffd34e',toxic:'#8cff4f',violet:'#ad7bff',ice:'#8cecff'};
+      const coreMap={ember:'#ff7a32',mint:'#6dffbf',star:'#fff17a'};
+      GameStore.set('ns_equipped_color',colorMap[equipped.color]||'#00f3ff');
+      GameStore.set('ns_equipped_core',coreMap[equipped.core]||'#ff0055');
+      applyEditorStyleLoadout();
+      this.updateGoldDisplays(); this.renderCatalog();
+      status.textContent='SAVE IMPORTED SUCCESSFULLY — gold and cosmetics restored.';
+      document.getElementById('save-title').textContent='IMPORT COMPLETE';
+    } catch(e) { status.textContent='IMPORT FAILED — code is incomplete, damaged, or not a NEON1 save.'; }
+  },
+  setupQuietConsole() {
+    const shell=document.getElementById('quiet-console');
+    const tab=document.getElementById('quiet-console-tab');
+    const input=document.getElementById('quiet-console-input');
+    const status=document.getElementById('quiet-console-status');
+    if(!shell||!tab||!input||shell.dataset.ready==='1')return;
+    shell.dataset.ready='1';
+    const open=()=>{shell.classList.add('open');input.focus();};
+    tab.addEventListener('click',open);
+    input.addEventListener('keydown',event=>{
+      event.stopPropagation();
+      if(event.key==='Escape'){input.value='';shell.classList.remove('open');input.blur();return;}
+      if(event.key!=='Enter')return;
+      const command=input.value.trim();
+      input.value='';
+      let message='';
+      const goldMatch=command.match(/^@give \/me int_gold (\d+)$/);
+      if(goldMatch){
+        const amount=Number(goldMatch[1]);
+        if(Number.isSafeInteger(amount)&&amount>0&&amount<=1000000000){
+          this.intergalacticGold+=amount;
+          GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));
+          this.updateGoldDisplays();
+          message='Balance updated.';
+        }else message='Amount not accepted.';
+      }else if(command==='@reset'){
+        this.intergalacticGold=0;
+        GameStore.set('ns_intergalactic_gold','0');
+        GameStore.set('ns_owned_cosmetics',JSON.stringify(['cyan']));
+        GameStore.set('ns_equipped_cosmetics',JSON.stringify({color:'cyan'}));
+        GameStore.set('ns_equipped_color','#00f3ff');
+        GameStore.set('ns_equipped_core','#ff7a32');
+        GameStore.remove('ns_hyperchaos');
+        this.coins=0;this.score=0;this.kills=0;this.time=0;
+        this.updateGoldDisplays();this.renderCatalog();
+        message='Game data reset.';
+      }else if(command==='@make mon_ hyperchaos'){
+        GameStore.set('ns_hyperchaos','1');
+        message='Hyperchaos enabled for future monsters.';
+      }else{
+        message='Unknown command.';
       }
-      refreshFullscreenUI();
+      status.textContent=message;
+      status.title=message;
+    });
+  },
+  updateGoldDisplays() {
+    ['home-gold','editor-gold'].forEach(id => { const el=document.getElementById(id); if(el) el.textContent=this.intergalacticGold; });
+  },
+  showEditor() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('editor-screen').classList.remove('hidden');
+    this.updateGoldDisplays(); this.renderCatalog(); startEditorPreview();
+  },
+  renderCatalog() {
+    const catalog = [
+      {id:'skin-leviathan',name:'LEVIATHAN — Abyssal Cruiser',kind:'skin',value:'leviathan',icon:'🦈',price:185,desc:'A huge manta-like deep-space cruiser with swept wings, twin engine pods and a glowing central cockpit.'},
+      {id:'skin-titan',name:'TITAN — Siege Fortress',kind:'skin',value:'titan',icon:'🛡️',price:210,desc:'A broad armored fortress with layered shoulder plates, heavy side cannons and a shielded reactor.'},
+      {id:'skin-mantis',name:'MANTIS — Razor Stalker',kind:'skin',value:'mantis',icon:'🦂',price:195,desc:'An insect-like hunter with long scythe wings, a narrow body and bright sensor eyes.'},
+      {id:'skin-phantom',name:'PHANTOM — Spectral Wraith',kind:'skin',value:'phantom',icon:'👾',price:225,desc:'A floating alien craft: no familiar cockpit silhouette, just a dark core, orbiting shards and spectral fins.'},
+      {id:'cyan',name:'Neon Pulse Hull',kind:'color',value:'#00f3ff',icon:'🔹',price:0,desc:'Classic electric-blue glow.'},
+      {id:'rose',name:'Supernova Pink',kind:'color',value:'#ff4fd8',icon:'💗',price:12,desc:'Bright pink hull glow.'},
+      {id:'gold',name:'Solar Gold',kind:'color',value:'#ffd34e',icon:'🌟',price:20,desc:'A warm golden hull.'},
+      {id:'toxic',name:'Toxic Reactor',kind:'color',value:'#8cff4f',icon:'☢️',price:18,desc:'Radioactive green energy.'},
+      {id:'violet',name:'Void Violet',kind:'color',value:'#ad7bff',icon:'🔮',price:24,desc:'Deep-space purple glow.'},
+      {id:'ice',name:'Cryo Blue',kind:'color',value:'#8cecff',icon:'🧊',price:25,desc:'Cold, clean and luminous.'},
+      {id:'ember',name:'Cinder Prism Reactor',kind:'core',value:'#ff7a32',icon:'🔥',price:16,desc:'A faceted molten prism wrapped in a rotating ignition ring.'},
+      {id:'mint',name:'Verdant Flux Reactor',kind:'core',value:'#6dffbf',icon:'🍃',price:16,desc:'A layered jade reactor with a pulsing containment ring.'},
+      {id:'star',name:'Pulsar Heart Reactor',kind:'core',value:'#fff17a',icon:'⭐',price:22,desc:'A four-point stellar core with crossfire rays and a rotating halo.'},
+      {id:'crown',name:'Cosmic Crown Emblem',kind:'badge',value:'👑',icon:'👑',price:35,desc:'A royal emblem beside your ship.'},
+      {id:'alien',name:'Tiny Alien Buddy',kind:'badge',value:'👽',icon:'👽',price:28,desc:'Your suspiciously cute copilot.'},
+      {id:'saturn',name:'Pocket Saturn',kind:'badge',value:'🪐',icon:'🪐',price:32,desc:'A tiny orbiting planet.'},
+      {id:'cap',name:'Street Pilot Cap',kind:'hat',value:'🧢',icon:'🧢',price:22,desc:'A laid-back cap for a cosmic pilot.'},
+      {id:'royalhat',name:'Mini Royal Crown',kind:'hat',value:'👑',icon:'👑',price:38,desc:'Small crown, enormous confidence.'},
+      {id:'wizardhat',name:'Nebula Wizard Hat',kind:'hat',value:'🧙',icon:'🧙',price:42,desc:'A tiny wizard look, space edition.'},
+      {id:'antenna',name:'Signal Antenna',kind:'hat',value:'📡',icon:'📡',price:26,desc:'A little antenna with a bright signal.'},
+      {id:'halo',name:'Orbit Halo',kind:'hat',value:'😇',icon:'😇',price:40,desc:'A soft, floating halo.'},
+      {id:'visor',name:'Holo Visor',kind:'hat',value:'🕶️',icon:'🕶️',price:34,desc:'Sleek tinted pilot visor.'},
+      {id:'bandana',name:'Comet Bandana',kind:'hat',value:'🥷',icon:'🥷',price:30,desc:'A subtle stealthy head wrap.'},
+      {id:'tinycrown',name:'Tiny Side Crown',kind:'hat',value:'♛',icon:'♛',price:32,desc:'A small crown tilted to one side.'},
+      {id:'comet',name:'Comet Trail',kind:'trail',value:'☄️',icon:'☄️',price:30,desc:'A short, bright comet tail.'},
+      {id:'hearts',name:'Pixel Hearts',kind:'trail',value:'💖',icon:'💖',price:26,desc:'Tiny hearts drift behind you.'},
+      {id:'spark',name:'Prism Sparks',kind:'trail',value:'✨',icon:'✨',price:34,desc:'A few delicate prismatic sparks.'},
+      {id:'starlight',name:'Stardust Trail',kind:'trail',value:'✦',icon:'✦',price:24,desc:'A quiet trail of tiny stars.'},
+      {id:'blueglow',name:'Blue Whisper',kind:'trail',value:'·',icon:'🔹',price:22,desc:'A subtle blue glow that fades quickly.'},
+      {id:'softpink',name:'Rose Drift',kind:'trail',value:'·',icon:'🌸',price:25,desc:'Soft pink motes, not too flashy.'},
+      {id:'mintdust',name:'Mint Dust',kind:'trail',value:'·',icon:'🍃',price:25,desc:'A faint mint-green shimmer.'},
+      {id:'voidmist',name:'Void Mist',kind:'trail',value:'·',icon:'🌫️',price:32,desc:'A dim violet haze behind your ship.'},
+      {id:'orbitdots',name:'Orbit Dots',kind:'trail',value:'·',icon:'⚪',price:28,desc:'Three tiny dots that fade behind you.'},
+      {id:'rainbowdash',name:'Prism Dash',kind:'trail',value:'✧',icon:'🌈',price:45,desc:'A gentle rainbow shimmer while moving.'},
+      {id:'ghost',name:'Wraith Orbit',kind:'aura',value:'👻',icon:'👻',price:40,desc:'Broken spectral orbit lines and drifting cold sparks.'},
+      {id:'flame',name:'Corona Bloom',kind:'aura',value:'☀️',icon:'☀️',price:42,desc:'Five living plasma tongues flare around the hull.'},
+      {id:'holo',name:'Prism Lattice',kind:'aura',value:'💠',icon:'💠',price:45,desc:'A rotating diamond lattice with a bright outer ring.'},
+      {id:'level-nebula',name:'Nebula Upgrade Cards',kind:'levelup',value:'nebula',icon:'🌌',price:55,desc:'Purple cosmic styling for every XP upgrade choice.'},
+      {id:'level-arcade',name:'Arcade Upgrade Cards',kind:'levelup',value:'arcade',icon:'🕹️',price:58,desc:'Chunky retro arcade panels with bright borders.'},
+      {id:'level-matrix',name:'Matrix Upgrade Cards',kind:'levelup',value:'matrix',icon:'🟩',price:62,desc:'A dark green digital terminal look for upgrades.'},
+      {id:'damage-crimson',name:'Ion Shatter',kind:'damagefx',value:'ion',icon:'💠',price:42,desc:'A fractured violet-and-cyan energy ripple when your hull is hit.'},
+      {id:'damage-glitch',name:'Glitch Impact',kind:'damagefx',value:'glitch',icon:'📺',price:48,desc:'A brief chromatic glitch effect when damaged.'},
+      {id:'damage-crt',name:'CRT Impact',kind:'damagefx',value:'crt',icon:'🟥',price:44,desc:'A retro screen tint on damage.'},
+      {id:'sound-retro',name:'8-Bit Sound Pack',kind:'sound',value:'retro',icon:'👾',price:50,desc:'Retro square-wave weapon and hit sounds.'},
+      {id:'sound-deep',name:'Deep Space Sound Pack',kind:'sound',value:'deep',icon:'🪐',price:54,desc:'Lower, weightier electronic weapon sounds.'},
+      {id:'sound-crystal',name:'Crystal Sound Pack',kind:'sound',value:'crystal',icon:'💎',price:56,desc:'Bright, glassy tones for weapon sounds.'}
+    ];
+    const owned=safeJSON('ns_owned_cosmetics',['cyan']);
+    const equipped=safeJSON('ns_equipped_cosmetics',{color:'cyan'});
+    const host=document.getElementById('cosmetic-catalog'); if(!host)return; host.replaceChildren();
+    let selectedId=this.selectedCosmeticId || 'cap';
+    const selected=catalog.find(x=>x.id===selectedId)||catalog[0];
+    const refreshSelected=()=>{
+      const item=catalog.find(x=>x.id===selectedId)||catalog[0];
+      const icon=document.getElementById('selected-icon'),name=document.getElementById('selected-name'),desc=document.getElementById('selected-desc'),price=document.getElementById('selected-price'),action=document.getElementById('selected-action');
+      if(icon)icon.textContent=item.icon;if(name)name.textContent=item.name;if(desc)desc.textContent=item.desc;
+      const isOwned=owned.includes(item.id),isEquipped=equipped[item.kind]===item.id;
+      if(price)price.textContent=isEquipped?'CURRENTLY EQUIPPED':(isOwned?'OWNED':`PRICE · ${item.price} INTERGALACTIC GOLD`);
+      if(action){action.disabled=isEquipped||(!isOwned&&this.intergalacticGold<item.price);action.textContent=isEquipped?'EQUIPPED':(isOwned?'EQUIP':`BUY · ${item.price} ✧`);}
+      if(action)action.onclick=()=>{
+        const own=safeJSON('ns_owned_cosmetics',['cyan']);const eq=safeJSON('ns_equipped_cosmetics',{color:'cyan'});
+        if(!own.includes(item.id)){if(this.intergalacticGold<item.price)return;this.intergalacticGold-=item.price;GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));own.push(item.id);GameStore.set('ns_owned_cosmetics',JSON.stringify(own));}
+        eq[item.kind]=item.id;GameStore.set('ns_equipped_cosmetics',JSON.stringify(eq));
+        applyEditorStyleLoadout();
+        if(item.kind==='color')GameStore.set('ns_equipped_color',item.value);
+        if(item.kind==='core')GameStore.set('ns_equipped_core',item.value);
+        this.selectedCosmeticId=item.id;this.updateGoldDisplays();this.renderCatalog();
+      };
+      const hat=document.getElementById('avatar-hat'),av=document.getElementById('avatar-preview'),trail=document.getElementById('avatar-trail');
+      // Preview the selected item as if equipped, without changing the saved loadout.
+      const previewLoadout={...equipped,[item.kind]:item.id};if(editorPreviewState)editorPreviewState.eq=previewLoadout;const sample=document.getElementById('upgrade-style-sample');if(sample){sample.classList.remove('style-nebula','style-arcade','style-matrix');const sampleClass=({'level-nebula':'style-nebula','level-arcade':'style-arcade','level-matrix':'style-matrix'})[previewLoadout.levelup];if(sampleClass)sample.classList.add(sampleClass);}
+      const hatItem=catalog.find(x=>x.id===previewLoadout.hat),badge=catalog.find(x=>x.id===previewLoadout.badge),trailItem=catalog.find(x=>x.id===previewLoadout.trail);
+      const previewColor=previewLoadout.color?(catalog.find(x=>x.id===previewLoadout.color)||{}).value:GameStore.get('ns_equipped_color','#00f3ff');
+      if(hat)hat.textContent=hatItem?hatItem.value:'';
+      if(av){av.textContent=previewLoadout.skin?({'skin-leviathan':'🦈','skin-titan':'🛡️','skin-mantis':'🦂','skin-phantom':'👾'})[previewLoadout.skin]:(badge?badge.value:'🚀');av.style.color=previewColor||'#00f3ff';av.style.filter=`drop-shadow(0 0 16px ${previewColor||'#00f3ff'})`;}
+      if(trail){trail.textContent=trailItem?(trailItem.id==='blueglow'?'· · ·':trailItem.id==='softpink'?'· ✧ ·':trailItem.id==='mintdust'?'✧ · ✧':trailItem.value+' · '+trailItem.value):'✧ · ✧';trail.style.color=trailItem&&['softpink'].includes(trailItem.id)?'#ff8bdc':trailItem&&['mintdust'].includes(trailItem.id)?'#8cffc6':trailItem&&['voidmist'].includes(trailItem.id)?'#b89aff':'#8efaff';}
+      host.querySelectorAll('.cosmetic').forEach(card=>card.classList.toggle('selected',card.dataset.itemId===selectedId));
     };
-    document.addEventListener('fullscreencha
+    const groupNames={skin:'SKINS',color:'HULL COLOURS',core:'REACTOR CORES',badge:'BADGES',hat:'HEADWEAR',trail:'TRAIL EFFECTS',aura:'AURAS',levelup:'XP UPGRADE SCREEN',damagefx:'DAMAGE EFFECTS',sound:'SOUND PACKS'};
+    let lastKind='';
+    catalog.forEach(item=>{
+      if(item.kind!==lastKind){const heading=document.createElement('div');heading.className='catalog-heading';heading.textContent=groupNames[item.kind]||item.kind.toUpperCase();host.appendChild(heading);lastKind=item.kind;}
+      const card=document.createElement('div');card.className='cosmetic';card.dataset.itemId=item.id;
+      const preview=document.createElement('div');preview.className='cosmetic-preview';preview.textContent=item.icon;preview.style.color=item.value.startsWith('#')?item.value:'#b8eaff';
+      const title=document.createElement('strong');title.textContent=item.name;
+      const desc=document.createElement('small');desc.textContent=item.desc;
+      const btn=document.createElement('button');btn.type='button';btn.textContent='PREVIEW';
+      card.addEventListener('click',()=>{selectedId=item.id;this.selectedCosmeticId=item.id;refreshSelected();});
+      btn.addEventListener('click',e=>{e.stopPropagation();selectedId=item.id;this.selectedCosmeticId=item.id;refreshSelected();});
+      card.append(preview,title,desc,btn);
+      if(item.kind==='sound'){
+        const sampleBtn=document.createElement('button');sampleBtn.type='button';sampleBtn.className='sound-sample';sampleBtn.textContent='▶ PLAY SOUND SAMPLE';
+        sampleBtn.addEventListener('click',e=>{e.stopPropagation();selectedId=item.id;this.selectedCosmeticId=item.id;refreshSelected();Sound.init();Sound.playPew(560,.16,item.id);setTimeout(()=>Sound.playPew(760,.12,item.id),130);});
+        card.appendChild(sampleBtn);
+      }
+      host.appendChild(card);
+    });
+    this.selectedCosmeticId=selectedId;refreshSelected();
+  },
+  startGame() {
+    stopEditorPreview();
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('editor-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('level-screen').classList.add('hidden');
+
+    player.reset();
+    this.score = 0;
+    this.kills = 0;
+    this.time = 0;
+    this.waveScaling = 1;
+    this.powerUpsCollected = 0;
+    this.difficultyScale = 1;
+    this.coins = 0;
+    this.spawnTimer = 0;
+    this.bossSpawnTimer = 55;
+    this.activeBoss = null;
+    this.enemies = [];
+    this.bullets = [];
+    this.gems = [];
+    this.coinsOnGround = [];
+    this.particles = [];
+    this.damageTexts = [];
+    this.state = 'PLAYING';
+    document.getElementById('shop-screen').classList.add('hidden');
+    document.getElementById('shop-open').classList.remove('hidden');
+    document.getElementById('boss-bar-wrap').style.display = 'none';
+  },
+
+  triggerLevelUp() {
+    this.state = 'LEVEL_UP';
+    Sound.playLevelUp();
+
+    const container = document.getElementById('cards-container');
+    container.innerHTML = '';
+
+    // Pick 3 random unique perks
+    const shuffled = [...PERKS].sort(() => 0.5 - Math.random()).slice(0, 3);
+    shuffled.forEach(perk => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-icon">${perk.icon}</div>
+        <div class="card-title">${perk.title}</div>
+        <div class="card-desc">${perk.desc}</div>
+      `;
+      card.onclick = () => {
+        perk.apply(player);
+        this.powerUpsCollected++;
+        this.recalculateDifficulty();
+        document.getElementById('level-screen').classList.add('hidden');
+        this.state = 'PLAYING';
+      };
+      container.appendChild(card);
+    });
+
+    applyEditorStyleLoadout();
+    document.getElementById('level-screen').classList.remove('hidden');
+  },
+
+  gameOver() {
+    this.state = 'GAME_OVER';
+    Sound.playBoom(0.6);
+    document.getElementById('gameover-stats').innerHTML = `
+      Final Score: <strong>${Math.floor(this.score)}</strong><br>
+      Time Survived: <strong>${this.formatTime(this.time)}</strong> &bull; Eliminations: <strong>${this.kills}</strong>
+    `;
+    document.getElementById('gameover-screen').classList.remove('hidden');
+  },
+
+  recalculateDifficulty() {
+    // Every upgrade makes the swarm tougher and its arrival rate quicker.
+    this.difficultyScale = 1 + this.powerUpsCollected * 0.11;
+  },
+
+  showToast(message) {
+    const toast = document.getElementById('pickup-toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => toast.classList.remove('show'), 1250);
+  },
+
+  openShop() {
+    if (this.state !== 'PLAYING') return;
+    this.state = 'SHOP'; // The main update loop only runs while PLAYING, so this pauses everything.
+    document.getElementById('shop-screen').classList.remove('hidden');
+    this.renderShop();
+  },
+
+  closeShop() {
+    if (this.state !== 'SHOP') return;
+    document.getElementById('shop-screen').classList.add('hidden');
+    this.state = 'PLAYING';
+  },
+
+  returnHomeFromShop() {
+    if (this.state !== 'SHOP') return;
+    document.getElementById('shop-screen').classList.add('hidden');
+    document.getElementById('shop-open').classList.add('hidden');
+    document.getElementById('level-screen').classList.add('hidden');
+    document.getElementById('editor-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('boss-bar-wrap').style.display = 'none';
+    this.state = 'MENU';
+  },
+
+  renderShop() {
+    document.getElementById('shop-coins').textContent = this.coins;
+    const items = [
+      { id:'medkit', icon:'💖', name:'Emergency Medkit', desc:'Restore 55 health instantly.', cost:5, buy:() => { player.hp = Math.min(player.maxHp, player.hp + 55); } },
+      { id:'overdrive', icon:'💥', name:'Heavy Overdrive', desc:'Double weapon damage for 18 seconds.', cost:8, buy:() => { player.overdriveTimer = Math.max(player.overdriveTimer,18); } },
+      { id:'shield', icon:'🛡️', name:'Void Shield', desc:'Ignore incoming damage for 16 seconds.', cost:8, buy:() => { player.shieldTimer = Math.max(player.shieldTimer,16); } },
+      { id:'turbo', icon:'👟', name:'Turbo Boots', desc:'Move 55% faster for 18 seconds.', cost:7, buy:() => { player.turboTimer = Math.max(player.turboTimer,18); } },
+      { id:'rapid', icon:'⚡', name:'Rapid-Fire Chip', desc:'Fire 70% faster for 18 seconds.', cost:7, buy:() => { player.rapidTimer = Math.max(player.rapidTimer || 0,18); } },
+      { id:'magnet', icon:'🧲', name:'Magnet Storm', desc:'Pull XP and coins from double range for 20 seconds.', cost:6, buy:() => { player.magnetBoostTimer = Math.max(player.magnetBoostTimer,20); } }
+    ];
+    const container = document.getElementById('shop-items');
+    container.innerHTML = '';
+    items.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'shop-item';
+      const button = document.createElement('button');
+      button.textContent = `BUY — ${item.cost} COINS`;
+      button.disabled = this.coins < item.cost;
+      button.onclick = () => {
+        if (this.state !== 'SHOP' || this.coins < item.cost) return;
+        this.coins -= item.cost;
+        item.buy();
+        this.powerUpsCollected++;
+        this.recalculateDifficulty();
+        this.showToast(`${item.name.toUpperCase()} PURCHASED!`);
+        this.renderShop();
+        this.updateHUD();
+      };
+      card.innerHTML = `<div style="font-size:27px">${item.icon}</div><strong>${item.name}</strong><small>${item.desc}</small>`;
+      card.appendChild(button);
+      container.appendChild(card);
+    });
+  },
+
+  spawnDamageText(x, y, text, color) {
+    this.damageTexts.push(new DamageNumber(x, y, text, color));
+  },
+
+  spawnWave(dt) {
+    this.spawnTimer += dt;
+    this.waveScaling = 1 + (this.time / 60) * 0.45;
+
+    // Interval shrinks as game progresses
+    const currentInterval = Math.max(0.22, 1.4 - (this.time / 90) * 0.8 - this.powerUpsCollected * 0.018);
+    if (this.spawnTimer >= currentInterval) {
+      this.spawnTimer = 0;
+
+      // Spawn off-camera in circular perimeter
+      const spawnAngle = Math.random() * Math.PI * 2;
+      const spawnDist = Math.hypot(width, height) * 0.55 + 50;
+      const sx = player.x + Math.cos(spawnAngle) * spawnDist;
+      const sy = player.y + Math.sin(spawnAngle) * spawnDist;
+
+      // Pick enemy type
+      const rand = Math.random();
+      let type = 'chaser';
+      if (this.time > 14 && rand < 0.16) type = 'glitchling';
+      else if (this.time > 25 && rand < 0.29) type = 'tank';
+      else if (this.time > 35 && rand < 0.43) type = 'shooter';
+      else if (this.time > 48 && rand < 0.58) type = 'charger';
+
+      this.enemies.push(new Enemy(sx, sy, type));
+    }
+
+    // Boss Encounter Logic
+    if (this.time > this.bossSpawnTimer && !this.activeBoss) {
+      const spawnAngle = Math.random() * Math.PI * 2;
+      const bx = player.x + Math.cos(spawnAngle) * 500;
+      const by = player.y + Math.sin(spawnAngle) * 500;
+      this.activeBoss = new Enemy(bx, by, 'boss');
+      this.enemies.push(this.activeBoss);
+      this.bossSpawnTimer += 90; // Next boss 90s later
+      document.getElementById('boss-bar-wrap').style.display = 'flex';
+      document.getElementById('boss-name').innerText = this.activeBoss.name;
+    }
+    // Rare secret encounter: the Brood Queen can interrupt a run after 70 seconds.
+    if(this.time>70 && !this.activeBoss && Math.random()<0.0018){
+      const a=Math.random()*Math.PI*2,bx=player.x+Math.cos(a)*560,by=player.y+Math.sin(a)*560;
+      this.activeBoss=new Enemy(bx,by,'broodmother');this.enemies.push(this.activeBoss);
+      document.getElementById('boss-bar-wrap').style.display='flex';document.getElementById('boss-name').innerText=this.activeBoss.name;
+      this.showToast('⚠ RARE ENCOUNTER: THE BROOD QUEEN ⚠');
+    }
+  },
+
+  updateHUD() {
+    if(this.activeBoss){const bar=document.getElementById('boss-bar');if(bar)bar.style.width=Math.max(0,this.activeBoss.hp/this.activeBoss.maxHp*100)+'%';}
+    // Health
+    const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
+    document.getElementById('hp-bar').style.width = `${hpPct}%`;
+    document.getElementById('hp-txt').innerText = `${Math.ceil(player.hp)}/${player.maxHp}`;
+
+    // XP
+    const xpPct = Math.min(100, (player.xp / player.nextXp) * 100);
+    document.getElementById('xp-bar').style.width = `${xpPct}%`;
+    document.getElementById('xp-txt').innerText = `${Math.floor(xpPct)}%`;
+    document.getElementById('lvl-txt').innerText = player.level;
+
+    // Scores & Timer
+    document.getElementById('score-txt').innerText = String(Math.floor(this.score)).padStart(5, '0');
+    document.getElementById('kills-txt').innerText = this.kills;
+    document.getElementById('coins-txt').innerText = this.coins;
+    document.getElementById('shop-open').classList.toggle('hidden', this.state !== 'PLAYING');
+    document.getElementById('timer-txt').innerText = this.formatTime(this.time);
+
+    // Dash Meter
+    const dashPct = player.dashTimer <= 0 ? 100 : Math.max(0, (1 - player.dashTimer / player.dashCooldown) * 100);
+    document.getElementById('dash-bar').style.width = `${dashPct}%`;
+
+    // Boss Bar
+    if (this.activeBoss) {
+      const bossHpPct = Math.max(0, (this.activeBoss.hp / this.activeBoss.maxHp) * 100);
+      document.getElementById('boss-bar').style.width = `${bossHpPct}%`;
+    }
+  },
+
+  formatTime(secs) {
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  },
+
+  lastTime: 0,
+  loop(timestamp) {
+    if (!this.lastTime) this.lastTime = timestamp;
+    const dt = Math.min(0.1, (timestamp - this.lastTime) / 1000);
+    this.lastTime = timestamp;
+
+    if (this.state === 'PLAYING') {
+      this.time += dt;
+      this.spawnWave(dt);
+      player.update(dt);
+
+      // Camera smoothly follows player with screen shake
+      this.camX = player.x - width / 2;
+      this.camY = player.y - height / 2;
+      if (this.screenShake > 0) {
+        this.camX += (Math.random() - 0.5) * this.screenShake;
+        this.camY += (Math.random() - 0.5) * this.screenShake;
+        this.screenShake = Math.max(0, this.screenShake - dt * 25);
+      }
+
+      // Update Bullets & Collisions
+      for (let i = this.bullets.length - 1; i >= 0; i--) {
+        const b = this.bullets[i];
+        const alive = b.update(dt);
+
+        if (!alive) {
+          this.bullets.splice(i, 1);
+          continue;
+        }
+
+        if (b.isEnemy) {
+          // Check collision with Player
+          const dist = Math.hypot(b.x - player.x, b.y - player.y);
+          if (dist < b.radius + player.radius) {
+            player.takeDamage(b.damage);
+            this.bullets.splice(i, 1);
+            continue;
+          }
+        } else {
+          // Check collision with Enemies
+          for (let j = this.enemies.length - 1; j >= 0; j--) {
+            const e = this.enemies[j];
+            const dist = Math.hypot(b.x - e.x, b.y - e.y);
+            if (dist < b.radius + e.radius) {
+              const killed = e.takeDamage(b.damage);
+              b.pierce--;
+
+              // Impact Spark
+              for (let k = 0; k < 3; k++) {
+                this.particles.push(new Particle(b.x, b.y, b.color, 2, 70, 0.25));
+              }
+
+              if (killed) {
+                if (e === this.activeBoss) {
+                  this.activeBoss = null;
+                  document.getElementById('boss-bar-wrap').style.display = 'none';
+                }
+                this.enemies.splice(j, 1);
+              }
+
+              if (b.pierce <= 0) {
+                this.bullets.splice(i, 1);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // Update Orbiters Collision with Enemies
+      player.orbiters.forEach(orb => {
+        if (orb.hitCooldown <= 0) {
+          for (let j = this.enemies.length - 1; j >= 0; j--) {
+            const e = this.enemies[j];
+            const dist = Math.hypot(orb.x - e.x, orb.y - e.y);
+            if (dist < orb.size + e.radius) {
+              orb.hitCooldown = 0.25;
+              const killed = e.takeDamage(player.damage * 0.9);
+              Sound.playBoom(0.1);
+              if (killed) {
+                if (e === this.activeBoss) {
+                  this.activeBoss = null;
+                  document.getElementById('boss-bar-wrap').style.display = 'none';
+                }
+                this.enemies.splice(j, 1);
+              }
+              break;
+            }
+          }
+        }
+      });
+
+      // Update Enemies
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        this.enemies[i].update(dt, player);
+      }
+
+      // Update Gems
+      for (let i = this.gems.length - 1; i >= 0; i--) {
+        if (!this.gems[i].update(dt, player)) {
+          this.gems.splice(i, 1);
+        }
+      }
+
+      // Update dropped shop coins
+      for (let i=this.coinsOnGround.length-1;i>=0;i--) if(!this.coinsOnGround[i].update(dt,player)) this.coinsOnGround.splice(i,1);
+
+      // Update Particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        this.particles[i].update(dt);
+        if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+      }
+
+      // Update Damage Texts
+      for (let i = this.damageTexts.length - 1; i >= 0; i--) {
+        this.damageTexts[i].update(dt);
+        if (this.damageTexts[i].life <= 0) this.damageTexts.splice(i, 1);
+      }
+
+      this.updateHUD();
+    }
+
+    // DRAWING CYCLE
+    this.render();
+    requestAnimationFrame(t => this.loop(t));
+  },
+
+  render() {
+    ctx.clearRect(0, 0, width, height);
+
+    // Dynamic Sci-Fi Infinite Grid
+    const gridSize = 64;
+    const offsetX = -(this.camX % gridSize);
+    const offsetY = -(this.camY % gridSize);
+
+    const glow=ctx.createRadialGradient(width/2,height/2,20,width/2,height/2,Math.max(width,height)*.72); glow.addColorStop(0,'rgba(0,90,130,.075)'); glow.addColorStop(1,'rgba(4,5,14,0)'); ctx.fillStyle=glow; ctx.fillRect(0,0,width,height);
+    ctx.strokeStyle = 'rgba(70, 190, 255, 0.065)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = offsetX; x < width; x += gridSize) {
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+    }
+    for (let y = offsetY; y < height; y += gridSize) {
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+    }
+    ctx.stroke();
+
+    // Render Gems
+    this.gems.forEach(g => g.draw(ctx, this.camX, this.camY));
+
+    // Render Particles
+    this.particles.forEach(p => p.draw(ctx, this.camX, this.camY));
+
+    // Render shop currency
+    this.coinsOnGround.forEach(c => c.draw(ctx, this.camX, this.camY));
+
+    // Render Bullets
+    this.bullets.forEach(b => b.draw(ctx, this.camX, this.camY));
+
+    // Render Enemies
+    this.enemies.forEach(e => e.draw(ctx, this.camX, this.camY));
+
+    // Render Player
+    if (this.state !== 'GAME_OVER') {
+      player.draw(ctx, this.camX, this.camY);
+    }
+
+    // Render Floating Damage Texts
+    this.damageTexts.forEach(d => d.draw(ctx, this.camX, this.camY));
+  }
+};
+
+// Initialize Game
+window.onload = () => game.init();
+</script>
+
+<div id="save-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="save-title">
+  <div class="save-panel">
+    <h2 id="save-title">NEON DATA TERMINAL</h2>
+    <p id="save-description">Your save code is below. Copy the entire code and keep it somewhere safe.</p>
+    <textarea id="save-code" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste your NEON1 save code here..."></textarea>
+    <div class="save-actions">
+      <button type="button" id="save-copy">COPY SAVE CODE</button>
+      <button type="button" id="save-apply">IMPORT SAVE</button>
+      <button type="button" id="save-close">CLOSE</button>
+    </div>
+    <div id="save-status" aria-live="polite"></div>
+  </div>
+</div>
+</body>
+</html>

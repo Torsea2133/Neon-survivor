@@ -176,6 +176,28 @@
   #pickup-toast { position:absolute; left:50%; top:20%; transform:translateX(-50%); z-index:20; color:#fff; font-weight:900; letter-spacing:2px; font-size:clamp(14px,2.5vw,22px); text-shadow:0 0 12px #00f3ff, 0 2px 5px #000; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
   #pickup-toast.show { opacity:1; }
 
+  #shapeshift-screen .menu-panel{max-height:92vh;overflow:auto;width:min(760px,94vw)}
+  .shape-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:18px 0}
+  .shape-card{border:1px solid rgba(0,243,255,.35);background:rgba(8,18,38,.85);color:#fff;border-radius:12px;padding:10px;min-height:110px;font-weight:800}
+  .shape-card.selected{border:2px solid #00f3ff;box-shadow:0 0 18px #00f3ff55}
+  .shape-card:disabled{opacity:.35;filter:grayscale(1)}
+  #shape-preview{width:min(420px,80vw);height:170px;background:rgba(0,0,0,.35);border:1px solid #24415f;border-radius:14px;display:block;margin:10px auto}
+  #shape-attack{position:absolute;right:26px;bottom:28px;z-index:18;pointer-events:auto;width:100px;height:76px;border-radius:18px;border:2px solid #ff5577;background:linear-gradient(145deg,#8b163b,#350d24);color:white;font-weight:1000;letter-spacing:1px;box-shadow:0 0 22px #ff005566;display:none;touch-action:none}
+  #queen-attacks{position:fixed;right:14px;bottom:22px;z-index:65;display:none;gap:7px;pointer-events:auto;touch-action:none}
+  #queen-attacks button{width:78px;height:62px;border-radius:13px;border:1.5px solid #d58aff;background:linear-gradient(145deg,#54206f,#210d36);color:#fff;box-shadow:0 0 16px #b54cff66;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:1000;touch-action:none}
+  #queen-attacks button span{font-size:21px;line-height:21px;color:#f0c4ff}
+  #queen-attacks button small{font-size:8px;letter-spacing:.35px;white-space:nowrap}
+  #queen-attacks button:active{transform:scale(.94);background:#7535a0}
+  @media(max-width:600px){#queen-attacks{right:8px;bottom:18px;gap:5px}#queen-attacks button{width:68px;height:57px;border-radius:11px}#queen-attacks button small{font-size:7px}}
+  #shape-do-wrap{position:absolute;top:104px;left:50%;transform:translateX(-50%);width:min(280px,48vw);display:none;z-index:12;text-align:center;color:#fff;font-size:11px;font-weight:900;letter-spacing:2px;text-shadow:0 2px 6px #000;pointer-events:none}
+  #shape-do-track{height:12px;border:1px solid #a7eaff;border-radius:10px;background:#081525;overflow:hidden;margin-top:5px}
+  #shape-do-fill{height:100%;width:0;background:linear-gradient(90deg,#00f3ff,#ffe600);box-shadow:0 0 12px #00f3ff}
+  #shape-hunter-hp{position:absolute;top:154px;left:50%;transform:translateX(-50%);display:none;z-index:16;width:min(300px,54vw);padding:8px 12px;border:1px solid #ff6b8f99;border-radius:12px;background:rgba(30,7,22,.94);box-shadow:0 0 18px #ff3c7755;text-align:center;color:#fff;font-size:11px;font-weight:1000;letter-spacing:1.2px;pointer-events:none;text-shadow:0 1px 3px #000}
+  #shape-hunter-hp-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px;color:#ff9db5}
+  #shape-hunter-hp-track{height:13px;border:1px solid #ff789b;border-radius:20px;background:#260b18;overflow:hidden}
+  #shape-hunter-hp-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff315f,#ff8aa7);box-shadow:0 0 12px #ff315f;transition:width .12s}
+  #shape-hunter-hp-value{color:#fff}
+  @media(max-width:600px){#shape-hunter-hp{top:174px;width:min(260px,58vw);padding:6px 9px}#shape-do-wrap{top:112px}}
   /* iPad / touchscreen controls */
   #touch-controls {
     display: none;
@@ -430,6 +452,16 @@
   .home-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:14px 0 22px}
   .secondary-btn{background:linear-gradient(135deg,#26345e,#6546a5);box-shadow:0 0 18px #684b9a66}
   .menu-panel{width:min(920px,94vw);max-height:94vh;overflow:auto;overscroll-behavior:contain;text-align:center;padding:22px;border:1px solid #35eaff55;border-radius:22px;background:linear-gradient(145deg,#10182ddd,#080b18ee);box-shadow:0 0 45px #00d9ff22}
+  .difficulty-panel{width:min(720px,94vw);max-height:94vh;overflow:auto;text-align:center;padding:clamp(16px,3vw,26px);border:1px solid #35eaff88;border-radius:22px;background:linear-gradient(145deg,#10182df2,#080b18f5);box-shadow:0 0 45px #00d9ff33}
+  .difficulty-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:22px 0 18px}
+  .difficulty-choice{min-height:72px;padding:10px 5px!important;border:1px solid #54729a!important;background:linear-gradient(160deg,#172644,#17122f)!important;border-radius:14px!important;font-size:clamp(10px,1.8vw,14px)!important;letter-spacing:.5px;touch-action:manipulation}
+  .difficulty-choice.selected{border:2px solid #00f3ff!important;background:linear-gradient(160deg,#07516a,#39246f)!important;box-shadow:0 0 18px #00dfff77;transform:translateY(-2px)}
+  .difficulty-choice[data-difficulty="impossible"]{color:#ff8aab!important}
+  .difficulty-countdown{font-size:clamp(18px,3vw,25px);font-weight:900;letter-spacing:2px;color:#ffe36e;margin:15px 0 8px}
+  .difficulty-countdown-track{height:10px;overflow:hidden;border-radius:20px;background:#1a2440;border:1px solid #52658c;max-width:460px;margin:0 auto}
+  .difficulty-countdown-fill{height:100%;width:100%;border-radius:20px;background:linear-gradient(90deg,#00f3ff,#8d5cff,#ff4f9a);transform-origin:left center}
+  .difficulty-hint{color:#9eafd1;font-size:12px;line-height:1.5;margin:10px auto;max-width:500px}
+  @media(max-width:600px){.difficulty-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.difficulty-choice{min-height:54px}.difficulty-options .difficulty-choice:last-child{grid-column:1/-1}}
   .gold-line{color:#ffe36e;font-weight:900;letter-spacing:1px;margin:10px}
   .catalog{display:grid;max-height:46vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:9px 10px 9px 6px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0;border:1px solid rgba(0,243,255,.24);border-radius:15px;background:linear-gradient(180deg,rgba(0,8,24,.58),rgba(17,12,42,.58));box-shadow:inset 0 0 18px rgba(0,210,255,.08);scrollbar-width:thin;scrollbar-color:#00eaff #151b35;}
   .catalog::-webkit-scrollbar{width:12px}
@@ -609,18 +641,39 @@
     body.device-phone .shop-grid, body.device-tablet .shop-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   }
 
+
+  .mode-panel{width:min(760px,94vw);max-height:94vh;overflow:auto;text-align:center;padding:clamp(16px,3vw,26px);border:1px solid #35eaff88;border-radius:22px;background:linear-gradient(145deg,#10182df2,#080b18f5);box-shadow:0 0 45px #00d9ff33}
+  .mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
+  .mode-choice{min-height:120px;padding:18px 12px!important;border:1px solid #54729a!important;background:linear-gradient(160deg,#172644,#17122f)!important;border-radius:16px!important;color:#eafaff!important;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;touch-action:manipulation}
+  .mode-choice strong{font-size:clamp(15px,2.4vw,21px);letter-spacing:1px}
+  .mode-choice small{font-size:12px;color:#a8bedc;line-height:1.4;font-weight:500}
+  .mode-choice.burger-mode{border-color:#ffbf55!important;background:linear-gradient(145deg,#3b2518,#21152b)!important}
+  .mode-choice.future-mode{opacity:.42;border-style:dashed!important;min-height:78px}
+  .mode-hint{color:#9eafd1;font-size:12px;line-height:1.5;margin:10px auto;max-width:560px}
+  #burger-health-wrap{display:none;position:absolute;z-index:15;top:154px;left:50%;transform:translateX(-50%);width:min(340px,58vw);padding:7px 11px;border:1px solid #ffcf77aa;border-radius:13px;background:#1a1025dd;box-shadow:0 0 18px #ff9f2d44;text-align:center;pointer-events:none}
+  #burger-health-label{font-size:11px;font-weight:1000;letter-spacing:1.5px;color:#ffd47d;margin-bottom:5px}
+  #burger-health-track{height:11px;border-radius:20px;background:#39212a;overflow:hidden;border:1px solid #9a5c50}
+  #burger-health-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff4b57,#ffb52e,#ffe58b);transition:width .12s}
+  @media(max-width:600px){.mode-options{grid-template-columns:1fr}.mode-choice{min-height:96px}#burger-health-wrap{top:148px;width:min(270px,56vw)}}
+
+
+  #game-home-btn{position:fixed;right:16px;bottom:118px;z-index:60;display:none;padding:10px 14px;border:1px solid #65f6ff;border-radius:12px;background:rgba(4,18,34,.94);color:#bffcff;font:900 12px system-ui;letter-spacing:1px;box-shadow:0 0 16px #00eaff55;touch-action:manipulation}
+  #game-home-btn:active{transform:scale(.96);background:#12354a}
+  @media(max-width:600px){#game-home-btn{right:12px;bottom:112px;padding:9px 11px;font-size:11px}}
 </style>
 </head>
 <body>
 
 <canvas id="gameCanvas"></canvas>
+<button id="game-home-btn" type="button">⌂ HOME</button>
 <div id="pickup-toast" aria-live="polite"></div>
+<div id="burger-health-wrap"><div id="burger-health-label">🍔 BURGER INTEGRITY</div><div id="burger-health-track"><div id="burger-health-fill"></div></div></div>
 
 <div id="ui-layer">
   <!-- HUD Top -->
   <div class="hud-top">
     <div class="stat-group">
-      <div class="hud-text"><span>HEALTH</span><span id="hp-txt">100/100</span></div>
+      <div class="hud-text"><span id="health-label">HEALTH</span><span id="hp-txt">100/100</span></div>
       <div class="bar-container"><div id="hp-bar" class="bar-fill-hp"></div></div>
       
       <div class="hud-text" style="margin-top:4px;"><span>EXP LEVEL <span id="lvl-txt" style="color:#00f3ff;">1</span></span><span id="xp-txt">0%</span></div>
@@ -658,6 +711,14 @@
   <button id="dash-touch" type="button">DASH</button>
 </div>
 <button id="bomb-launch" type="button">💣 LAUNCH</button>
+<button id="shape-attack" type="button">BITE</button>
+<div id="queen-attacks" aria-label="Brood Queen attacks">
+  <button id="queen-nova" type="button"><span>✺</span><small>NOVA BURST</small></button>
+  <button id="queen-fan" type="button"><span>⟡</span><small>HUNTER FAN</small></button>
+  <button id="queen-spiral" type="button"><span>◎</span><small>SPIRAL WAVE</small></button>
+</div>
+<div id="shape-do-wrap">SURVIVOR DO <div id="shape-do-track"><div id="shape-do-fill"></div></div><div id="shape-do-action">DECIDING...</div></div>
+<div id="shape-hunter-hp"><div id="shape-hunter-hp-label"><span>YOUR MONSTER</span><span id="shape-hunter-hp-value">150/150 HP</span></div><div id="shape-hunter-hp-track"><div id="shape-hunter-hp-fill"></div></div></div>
 <div id="bomb-trajectory-mode"><button id="bomb-straight" class="active" type="button" aria-label="Straight trajectory">╱</button><button id="bomb-curve" type="button" aria-label="Curved trajectory">⌒</button></div>
 
 <!-- HOME SCREEN -->
@@ -673,6 +734,50 @@
     <div class="home-actions"><button class="btn secondary-btn" id="export-save">⬇ EXPORT SAVE</button><button class="btn secondary-btn" id="import-save">⬆ IMPORT SAVE</button></div>
     <div class="instructions">[WASD / JOYSTICK] Move • [MOUSE] Aim • [SPACE / DASH] Dash<br>Survive the swarm. Build your legend. Export a save code to carry gold to a fresh download.</div>
   </div>
+</div>
+
+<div id="mode-screen" class="overlay-screen hidden">
+ <div class="mode-panel">
+  <div class="title" style="font-size:clamp(27px,5vw,42px)">CHOOSE YOUR GAME MODE</div>
+  <div class="subtitle">Select a mission, pilot.</div>
+  <div class="mode-options">
+   <button class="mode-choice" id="mode-normal" type="button"><strong>🚀 NORMAL SURVIVAL</strong><small>The original endless survival experience.</small></button>
+   <button class="mode-choice burger-mode" id="mode-burger" type="button"><strong>🍔 PROTECT THE BURGER!</strong><small>Defend the colossal intergalactic burger against incoming swarms.</small></button>
+   <button class="mode-choice" id="mode-shapeshift" type="button"><strong>👾 SHAPESHIFT</strong><small>Become a monster and hunt an unpredictable survivor.</small></button>
+  </div>
+  <button class="mode-choice future-mode" id="mode-multiplayer" type="button" disabled><strong>🌐 MULTIPLAYER</strong><small>Coming in a future update — space reserved.</small></button>
+  <div class="mode-hint">More game modes will be added here later.</div>
+  <button class="btn secondary-btn" id="mode-back" type="button">← BACK</button>
+ </div>
+</div>
+
+<div id="shapeshift-screen" class="overlay-screen hidden">
+ <div class="menu-panel">
+  <div class="title" style="font-size:clamp(28px,5vw,42px)">SHAPESHIFT</div>
+  <div class="subtitle">Become the monster. Hunt the survivor.</div>
+  <canvas id="shape-preview" width="420" height="170"></canvas>
+  <div id="shape-selected-name" class="gold-line">RED CHASER — UNLOCKED</div>
+  <div id="shape-roster" class="shape-roster"></div>
+  <div class="instructions">Win a hunt to unlock the next monster. Move with the joystick / WASD and use ATTACK to strike.</div>
+  <div class="home-actions"><button class="btn" id="shape-start">▶ HUNT</button><button class="btn secondary-btn" id="shape-back">← BACK</button></div>
+ </div>
+</div>
+
+<div id="difficulty-screen" class="overlay-screen hidden">
+ <div class="difficulty-panel">
+  <div class="title" style="font-size:clamp(27px,5vw,42px)">GAME DIFFICULTY</div>
+  <div class="subtitle">Choose how intense your next run will be</div>
+  <div class="difficulty-options" role="group" aria-label="Choose game difficulty">
+   <button class="difficulty-choice" data-difficulty="easy" type="button">EASY</button>
+   <button class="difficulty-choice" data-difficulty="medium" type="button">MEDIUM</button>
+   <button class="difficulty-choice selected" data-difficulty="hard" type="button">HARD</button>
+   <button class="difficulty-choice" data-difficulty="super-hard" type="button">SUPER HARD</button>
+   <button class="difficulty-choice" data-difficulty="impossible" type="button">IMPOSSIBLE</button>
+  </div>
+  <div class="difficulty-countdown" id="difficulty-countdown">STARTING IN 5.0</div>
+  <div class="difficulty-countdown-track"><div class="difficulty-countdown-fill" id="difficulty-countdown-fill"></div></div>
+  <div class="difficulty-hint">Choose quickly! If the timer reaches zero, your selected difficulty starts automatically. Default: HARD.</div>
+ </div>
 </div>
 
 <div id="editor-screen" class="overlay-screen hidden">
@@ -1664,9 +1769,19 @@ class Enemy {
   }
 
   update(dt, player) {
-    const dx = player.x - this.x;
-    const dy = player.y - this.y;
-    const dist = Math.hypot(dx, dy);
+    // Burger defenders focus on the objective, but retaliate when the player gets close or hits them.
+    if(this.aggroTimer>0)this.aggroTimer=Math.max(0,this.aggroTimer-dt);
+    const playerDistance=Math.hypot(player.x-this.x,player.y-this.y);
+    const targetingPlayer=game.gameMode==='burger' && this.targetBurger && (this.aggroTimer>0 || playerDistance<205);
+    const target = game.gameMode==='burger' && this.targetBurger && !targetingPlayer ? game.burger : player;
+    const dx = target.x - this.x;
+    const dy = target.y - this.y;
+    const dist = Math.hypot(dx, dy) || 0.001;
+    if(game.gameMode==='burger' && this.targetBurger && !targetingPlayer && dist < game.burger.radius + this.radius + 5){
+      this.burgerBiteTimer=(this.burgerBiteTimer||0)-dt;
+      if(this.burgerBiteTimer<=0){this.burgerBiteTimer=.85;game.damageBurger(this.damage*.75);}
+      return;
+    }
 
     // AI Behaviors
     if (this.type === 'glitchling') {
@@ -1710,7 +1825,9 @@ class Enemy {
             const a = (Math.PI*2*m/Math.max(1,spawnCount)) + Math.random()*.22;
             const minion = new Enemy(this.x+Math.cos(a)*78,this.y+Math.sin(a)*78,'glitchling');
             minion.isBroodMinion = true;
+            minion.targetBurger = this.targetBurger;
             game.enemies.push(minion);
+            if(game.gameMode==='burger' && this.targetBurger) game.burgerWaveEnemies.push(minion);
           }
           if (spawnCount) game.showToast('THE BROOD QUEEN SUMMONED '+spawnCount+' MINIONS!');
         }
@@ -1764,6 +1881,7 @@ class Enemy {
   }
 
   takeDamage(amount) {
+    if(game.gameMode==='burger' && this.targetBurger)this.aggroTimer=5;
     this.hp -= amount;
     game.spawnDamageText(this.x, this.y, `${Math.round(amount)}`, '#fff');
     if (this.hp <= 0) {
@@ -1968,6 +2086,21 @@ const game = {
   waveScaling: 1,
   powerUpsCollected: 0,
   difficultyScale: 1,
+  baseDifficultyScale: 1,
+  selectedDifficulty: 'hard',
+  gameMode: 'normal',
+  shapeMonsterType: 'chaser',
+  shapeUnlocked: safeJSON('ns_shape_unlocked',['chaser']),
+  shapeHunter: null, shapeAttackCooldown: 0, shapeQueenCooldowns: [0,0,0], shapeGlitchWobble: 0, shapeGlitchBurstTimer: 0, shapeGlitchBurstLeft: 0, shapeGlitchBurstOffset: 0, shapeDo: 0, shapeDoMax: 7, shapeDoAction: 'ROAM', shapeDecisionTimer: 0, shapeMoveX: 0, shapeMoveY: 0, shapeShopTimer: 0, shapeBombTimer: 0, shapeWon: false,
+  burger: {x:0,y:0,hp:1200,maxHp:1200,radius:86,attackCooldown:0},
+  burgerWaveIndex: 0,
+  burgerWaveTimer: 0,
+  burgerWaveSpawnQueue: [],
+  burgerWaveEnemies: [],
+  burgerArena: {halfW:1120,halfH:760},
+  difficultySpawnRate: 1,
+  difficultyCountdownTimer: null,
+  difficultyCountdownStartedAt: 0,
   coins: 0,
   intergalacticGold: Math.max(0, parseInt(GameStore.get('ns_intergalactic_gold') || '0', 10) || 0),
   spawnTimer: 0,
@@ -2058,15 +2191,38 @@ const game = {
     document.getElementById('settings-back').onclick = () => { document.getElementById('settings-screen').classList.add('hidden'); document.getElementById('start-screen').classList.remove('hidden'); };
     document.getElementById('start-btn').onclick = () => {
       Sound.init();
-      this.startGame();
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('mode-screen').classList.remove('hidden');
     };
+    document.getElementById('mode-normal').onclick = () => { this.gameMode='normal'; this.showDifficultySelect(); };
+    document.getElementById('mode-burger').onclick = () => { this.gameMode='burger'; this.showDifficultySelect(); };
+    document.getElementById('mode-shapeshift').onclick = () => { document.getElementById('mode-screen').classList.add('hidden'); this.openShapeSelect(); };
+    document.getElementById('shape-back').onclick = () => { document.getElementById('shapeshift-screen').classList.add('hidden'); document.getElementById('mode-screen').classList.remove('hidden'); };
+    document.getElementById('shape-start').onclick = () => { this.gameMode='shapeshift'; this.startGame(this.selectedDifficulty); };
+    document.getElementById('shape-attack').addEventListener('pointerdown', e => { e.preventDefault(); this.shapeAttack(); });
+    document.getElementById('queen-nova').addEventListener('pointerdown', e => { e.preventDefault(); this.shapeQueenAttack(0); });
+    document.getElementById('queen-fan').addEventListener('pointerdown', e => { e.preventDefault(); this.shapeQueenAttack(1); });
+    document.getElementById('queen-spiral').addEventListener('pointerdown', e => { e.preventDefault(); this.shapeQueenAttack(2); });
+    document.getElementById('mode-back').onclick = () => { document.getElementById('mode-screen').classList.add('hidden'); document.getElementById('start-screen').classList.remove('hidden'); };
+    document.getElementById('mode-multiplayer').onclick = () => this.showToast('MULTIPLAYER IS COMING IN A FUTURE UPDATE!');
+    document.querySelectorAll('.difficulty-choice').forEach(button => {
+      button.addEventListener('click', () => {
+        this.selectedDifficulty = button.dataset.difficulty;
+        document.querySelectorAll('.difficulty-choice').forEach(b => {
+          b.classList.toggle('selected', b === button);
+          const small = b.querySelector('small');
+          if (small) small.remove();
+        });
+      });
+    });
     document.getElementById('restart-btn').onclick = () => {
       Sound.init();
-      this.startGame();
+      this.startGame(this.selectedDifficulty);
     };
     document.getElementById('shop-open').onclick = () => this.openShop();
     document.getElementById('shop-close').onclick = () => this.closeShop();
     document.getElementById('shop-home').onclick = () => this.returnHomeFromShop();
+    document.getElementById('game-home-btn').onclick = () => this.returnHomeFromGame();
     const bombButton=document.getElementById('bomb-launch');
     const trajectoryButtons=document.getElementById('bomb-trajectory-mode');
     const setTrajectory=(mode)=>{this.bombTrajectory=mode;document.getElementById('bomb-straight').classList.toggle('active',mode==='straight');document.getElementById('bomb-curve').classList.toggle('active',mode==='curve');};
@@ -2294,21 +2450,202 @@ const game = {
     });
     this.selectedCosmeticId=selectedId;refreshSelected();
   },
-  startGame() {
+  winShapeHunt(){if(this.shapeWon)return;this.shapeWon=true;this.state='GAME_OVER';this.intergalacticGold+=5;GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));this.updateGoldDisplays();const order=['chaser','glitchling','charger','shooter','tank','boss','broodmother'];const i=order.indexOf(this.shapeMonsterType);if(i>=0&&i<order.length-1){const next=order[i+1];if(!this.shapeUnlocked.includes(next))this.shapeUnlocked.push(next);GameStore.set('ns_shape_unlocked',JSON.stringify(this.shapeUnlocked));}document.getElementById('shape-attack').style.display='none';document.getElementById('gameover-stats').innerHTML='SURVIVOR ELIMINATED!<br><strong>+5 INTERGALACTIC GOLD</strong><br>Next monster unlocked if available.';document.getElementById('gameover-screen').classList.remove('hidden');},
+  openShapeSelect(){
+    const roster=[['chaser','RED CHASER'],['glitchling','GLITCHLING'],['charger','CHARGER'],['shooter','SHOOTER'],['tank','TANK'],['boss','HYPERION COLOSSUS'],['broodmother','BROOD QUEEN']];
+    this.shapeUnlocked=safeJSON('ns_shape_unlocked',['chaser']);
+    const host=document.getElementById('shape-roster');host.innerHTML='';
+    const preview=document.getElementById('shape-preview'),pc=preview.getContext('2d');
+    const drawPreview=()=>{pc.clearRect(0,0,preview.width,preview.height);pc.fillStyle='#07101d';pc.fillRect(0,0,preview.width,preview.height);pc.strokeStyle='rgba(0,243,255,.15)';for(let x=0;x<420;x+=28){pc.beginPath();pc.moveTo(x,0);pc.lineTo(x,170);pc.stroke();}for(let y=0;y<170;y+=28){pc.beginPath();pc.moveTo(0,y);pc.lineTo(420,y);pc.stroke();}const e=new Enemy(210,82,this.shapeMonsterType);e.draw(pc,0,0);};
+    roster.forEach(([type,label])=>{const b=document.createElement('button');b.type='button';b.className='shape-card'+(this.shapeMonsterType===type?' selected':'');const unlocked=this.shapeUnlocked.includes(type);b.disabled=!unlocked;b.innerHTML=`<div style="font-size:13px">${label}</div><div style="font-size:10px;color:${unlocked?'#8efaff':'#778'};margin-top:8px">${unlocked?'UNLOCKED':'🔒 WIN WITH PREVIOUS'}</div>`;b.onclick=()=>{if(!unlocked)return;this.shapeMonsterType=type;host.querySelectorAll('.shape-card').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');document.getElementById('shape-selected-name').textContent=label+' — UNLOCKED';drawPreview();};host.appendChild(b);});
+    document.getElementById('shape-selected-name').textContent=roster.find(x=>x[0]===this.shapeMonsterType)?.[1]+' — UNLOCKED';
+    document.getElementById('shapeshift-screen').classList.remove('hidden');drawPreview();
+  },
+  shapeAttack(){
+    if(this.gameMode!=='shapeshift'||this.state!=='PLAYING'||this.shapeAttackCooldown>0||!this.shapeHunter||this.shapeMonsterType==='broodmother')return;
+    const h=this.shapeHunter,dx=player.x-h.x,dy=player.y-h.y,dist=Math.hypot(dx,dy)||1,aim=Math.atan2(dy,dx);
+    const hit=(damage,color='#ff5577')=>{player.hp=Math.max(0,player.hp-damage);this.spawnDamageText(player.x,player.y,`-${damage}`,color);if(player.hp<=0)this.winShapeHunt();};
+    const projectile=(angle,speed=430,damage=22,color='#00ff66',radius=9)=>{const b=new Bullet(h.x,h.y,angle,radius,speed,620,1,true,color);b.targetsShapeSurvivor=true;b.shapeHunterAttack=true;b.damage=damage;this.bullets.push(b);};
+    switch(this.shapeMonsterType){
+      case 'chaser':
+        this.shapeAttackCooldown=.9;
+        if(dist<h.radius+player.radius+72){hit(24);this.showToast('CHASER: BITE!');}else this.showToast('TOO FAR — GET CLOSER');
+        break;
+      case 'glitchling':
+        this.shapeAttackCooldown=1.15;
+        if(dist<h.radius+player.radius+105){hit(18,'#c77bff');this.shapeHunter.x-=Math.cos(aim)*18;this.shapeHunter.y-=Math.sin(aim)*18;this.showToast('GLITCHLING: GLITCH STRIKE');}else this.showToast('TOO FAR — GET CLOSER');
+        break;
+      case 'charger':
+        this.shapeAttackCooldown=2.2;
+        h.shapeCharge={left:.48,angle:aim,hit:false};
+        this.showToast('CHARGER: FULL SPEED!');
+        break;
+      case 'shooter':
+        this.shapeAttackCooldown=1.15;projectile(aim,430,28,'#00ff66',11);
+        this.showToast('SHOOTER: ENERGY BOLT');Sound.playPew(520,.12);
+        break;
+      case 'tank':
+        this.shapeAttackCooldown=2.0;
+        if(dist<205){hit(42,'#ffb84d');this.showToast('TANK: GROUND SLAM');}else this.showToast('OUT OF SLAM RANGE');
+        break;
+      case 'boss':
+        this.shapeAttackCooldown=2.4;
+        for(let i=0;i<16;i++)projectile(i*Math.PI*2/16,285,30,'#ffe600',14);
+        this.showToast('HYPERION: RADIAL BLAST');Sound.playPew(310,.18);
+        break;
+    }
+  },
+  shapeQueenAttack(index){
+    if(this.gameMode!=='shapeshift'||this.state!=='PLAYING'||this.shapeMonsterType!=='broodmother'||!this.shapeHunter)return;
+    const cooldowns=[3.8,2.4,3.2];
+    if(this.shapeQueenCooldowns[index]>0)return;
+    this.shapeQueenCooldowns[index]=cooldowns[index];
+    const h=this.shapeHunter;
+    const aim=Math.atan2(player.y-h.y,player.x-h.x);
+    if(index===0){
+      // NOVA BURST: a full radial ring, matching the Queen's normal boss attack.
+      for(let i=0;i<14;i++){
+        const a=(Math.PI*2/14)*i;
+        const b=new Bullet(h.x,h.y,a,15,230,500,1,true,'#d58aff');
+        b.shapeHunterAttack=true;b.targetsShapeSurvivor=true;this.bullets.push(b);
+      }
+      this.showToast('BROOD QUEEN: NOVA BURST');
+    }else if(index===1){
+      // HUNTER FAN: a concentrated seven-shot spread aimed at the survivor.
+      for(let i=-3;i<=3;i++){
+        const b=new Bullet(h.x,h.y,aim+i*.16,21,315,620,1,true,'#ff70c8');
+        b.shapeHunterAttack=true;b.targetsShapeSurvivor=true;this.bullets.push(b);
+      }
+      this.showToast('BROOD QUEEN: HUNTER FAN');
+    }else{
+      // SPIRAL WAVE: rotating phase changes each time the attack is used.
+      const offset=(this.time*1.7)%((Math.PI*2)/12);
+      for(let i=0;i<12;i++){
+        const a=offset+i*(Math.PI*2/12);
+        const b=new Bullet(h.x,h.y,a,14,255,560,1,true,'#8efaff');
+        b.shapeHunterAttack=true;b.targetsShapeSurvivor=true;this.bullets.push(b);
+      }
+      this.showToast('BROOD QUEEN: SPIRAL WAVE');
+    }
+    Sound.playPew(index===1?420:350,.14);
+  },
+  updateShapeSurvivor(dt){
+    const h=this.shapeHunter;if(!h)return;
+    this.shapeDo+=dt;this.shapeDecisionTimer-=dt;this.shapeAttackCooldown=Math.max(0,this.shapeAttackCooldown-dt);
+    this.shapeQueenCooldowns=this.shapeQueenCooldowns.map(v=>Math.max(0,v-dt));
+    const attackButton=document.getElementById('shape-attack');if(attackButton&&this.gameMode==='shapeshift'&&this.shapeMonsterType!=='broodmother'){const labels={chaser:'BITE',glitchling:'GLITCH',charger:'CHARGE',shooter:'SHOOT',tank:'SLAM',boss:'BLAST'};attackButton.textContent=this.shapeAttackCooldown>0?this.shapeAttackCooldown.toFixed(1)+'s':(labels[this.shapeMonsterType]||'ATTACK');}
+    const hunterDist=Math.hypot(player.x-h.x,player.y-h.y);
+    if(['chaser','glitchling','tank'].includes(this.shapeMonsterType)&&hunterDist<h.radius+player.radius){const contactDamage=this.shapeMonsterType==='tank'?22:(this.shapeMonsterType==='glitchling'?9:10);player.hp=Math.max(0,player.hp-contactDamage*dt*2.5);if(player.hp<=0)this.winShapeHunt();}
+    // The Shooter's attack is manual in SHAPESHIFT; do not auto-fire a projectile at itself.
+    // Charger attacks are player-triggered through the CHARGE button.
+    if(this.shapeMonsterType==='boss'){this.shapeHunter.shapeBossTimer=(this.shapeHunter.shapeBossTimer||2.5)-dt;if(this.shapeHunter.shapeBossTimer<=0){this.shapeHunter.shapeBossTimer=2.5;for(let i=0;i<12;i++){const a=i*Math.PI*2/12;const b=new Bullet(h.x,h.y,a,16,235,520,1,true,'#ffe600');b.targetsShapeSurvivor=true;this.bullets.push(b);}this.showToast('HYPERION COLOSSUS: RADIAL BLAST');}}
+    ['queen-nova','queen-fan','queen-spiral'].forEach((id,i)=>{const b=document.getElementById(id);if(b){b.style.opacity=this.shapeQueenCooldowns[i]>0?'.48':'1';b.querySelector('small').textContent=this.shapeQueenCooldowns[i]>0?this.shapeQueenCooldowns[i].toFixed(1)+'s':['NOVA BURST','HUNTER FAN','SPIRAL WAVE'][i];}});
+    if(this.shapeDecisionTimer<=0){
+      this.shapeDecisionTimer=1.1+Math.random()*2.2;this.shapeDo=0;
+      const dist=Math.hypot(h.x-player.x,h.y-player.y);const roll=Math.random();
+      if(player.hp<42&&this.coins>=5&&roll<.65){this.shapeDoAction='USE MEDKIT';player.hp=Math.min(player.maxHp,player.hp+(this.shapeSurvivorStats?.heal||30));this.coins-=5;}
+      else if(dist<260&&roll<.58)this.shapeDoAction='RUN AWAY';
+      else if(this.coins>=7&&roll<.35){this.shapeDoAction='VISIT SPACE SHOP';player.speed+=8;this.coins-=7;}
+      else if(roll<.24)this.shapeDoAction='HESITATE';
+      else if(roll<.45)this.shapeDoAction='CHANGE DIRECTION';
+      else this.shapeDoAction='SEARCH FOR SUPPLIES';
+      document.getElementById('shape-do-action').textContent=this.shapeDoAction;
+    }
+    const dx=h.x-player.x,dy=h.y-player.y,dist=Math.hypot(dx,dy)||1;
+    let tx=-dx/dist,ty=-dy/dist;
+    if(this.shapeDoAction==='SEARCH FOR SUPPLIES'){tx=Math.cos(this.time*.7);ty=Math.sin(this.time*.7);}
+    if(this.shapeDoAction==='HESITATE'){tx=0;ty=0;}
+    if(this.shapeDoAction==='CHANGE DIRECTION'){tx=Math.cos(this.time*1.7);ty=Math.sin(this.time*1.3);}
+    if(Math.random()<.01){tx=(Math.random()-.5)*2;ty=(Math.random()-.5)*2;}
+    const len=Math.hypot(tx,ty)||1;tx/=len;ty/=len;
+    const fail=Math.random()<.015; if(!fail){player.x+=tx*player.speed*.90*dt;player.y+=ty*player.speed*.90*dt;}
+    player.x=Math.max(-900,Math.min(900,player.x));player.y=Math.max(-600,Math.min(600,player.y));
+    player.shootTimer+=dt;if(player.shootTimer>=(this.shapeSurvivorStats?.shotInterval||1.5)){player.shootTimer=0;const a=Math.atan2(h.y-player.y,h.x-player.x);const shot=new Bullet(player.x,player.y,a,(this.shapeSurvivorStats?.shotDamage||5),360,440,1,true,'#ffb84d');shot.targetsShapeHunter=true;this.bullets.push(shot);}
+    this.shapeShopTimer+=dt;if(this.shapeShopTimer>17){this.shapeShopTimer=0;this.coins+=2;}
+    this.shapeBombTimer+=dt;if(this.shapeBombTimer>(this.shapeSurvivorStats?.bombInterval||38)&&!this.shapeBombThreat){this.shapeBombTimer=0;this.shapeBombThreat={x:player.x,y:player.y,life:2.2};this.showToast('⚠ SURVIVOR BOMB DETECTED!');}if(this.shapeBombThreat){this.shapeBombThreat.life-=dt;if(this.shapeBombThreat.life<=0){const bd=Math.hypot(h.x-this.shapeBombThreat.x,h.y-this.shapeBombThreat.y);if(bd<190){h.hp-=(this.shapeSurvivorStats?.bombDamage||45);this.showToast('SURVIVOR BOMB HIT YOUR MONSTER!');if(h.hp<=0){h.hp=0;this.gameOver();}}this.shapeBombThreat=null;}}
+    document.getElementById('shape-do-fill').style.width=Math.min(100,this.shapeDo/this.shapeDoMax*100)+'%';
+    document.getElementById('shape-hunter-hp-value').textContent=`${Math.ceil(h.hp)}/${Math.ceil(h.maxHp)} HP`;document.getElementById('shape-hunter-hp-fill').style.width=`${Math.max(0,Math.min(100,h.hp/h.maxHp*100))}%`;
+  },
+  showDifficultySelect() {
+    const screen = document.getElementById('difficulty-screen');
+    const choices = document.querySelectorAll('.difficulty-choice');
+    choices.forEach(button => button.classList.toggle('selected', button.dataset.difficulty === this.selectedDifficulty));
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('editor-screen').classList.add('hidden');
+    document.getElementById('settings-screen').classList.add('hidden');
+    screen.classList.remove('hidden');
+    clearInterval(this.difficultyCountdownTimer);
+    this.difficultyCountdownStartedAt = performance.now();
+    const duration = 5000;
+    const tick = () => {
+      const remaining = Math.max(0, duration - (performance.now() - this.difficultyCountdownStartedAt));
+      document.getElementById('difficulty-countdown').textContent = `STARTING IN ${(remaining / 1000).toFixed(1)}`;
+      document.getElementById('difficulty-countdown-fill').style.transform = `scaleX(${remaining / duration})`;
+      if (remaining <= 0) {
+        clearInterval(this.difficultyCountdownTimer);
+        this.difficultyCountdownTimer = null;
+        this.startGame(this.selectedDifficulty);
+      }
+    };
+    tick();
+    this.difficultyCountdownTimer = setInterval(tick, 50);
+  },
+  startGame(difficulty = this.selectedDifficulty || 'hard') {
+    clearInterval(this.difficultyCountdownTimer);
+    this.difficultyCountdownTimer = null;
+    const difficultySettings = {
+      easy: { label: 'EASY', scale: 0.72, spawn: 0.78 },
+      medium: { label: 'MEDIUM', scale: 0.86, spawn: 0.90 },
+      hard: { label: 'HARD', scale: 1, spawn: 1 },
+      'super-hard': { label: 'SUPER HARD', scale: 1.28, spawn: 1.13 },
+      impossible: { label: 'IMPOSSIBLE', scale: 1.58, spawn: 1.28 }
+    };
+    const chosen = difficultySettings[difficulty] || difficultySettings.hard;
+    this.selectedDifficulty = difficultySettings[difficulty] ? difficulty : 'hard';
+    this.baseDifficultyScale = chosen.scale;
+    this.difficultySpawnRate = chosen.spawn;
+    document.getElementById('difficulty-screen').classList.add('hidden');
+    document.getElementById('shapeshift-screen').classList.add('hidden');
+    document.getElementById('mode-screen').classList.add('hidden');
     stopEditorPreview();
     document.getElementById('start-screen').classList.add('hidden');
     document.getElementById('editor-screen').classList.add('hidden');
     document.getElementById('settings-screen').classList.add('hidden');
     document.getElementById('gameover-screen').classList.add('hidden');
     document.getElementById('level-screen').classList.add('hidden');
+    document.getElementById('game-home-btn').style.display='block';
 
     player.reset();
+    if(this.gameMode==='shapeshift'){
+      // Survivor difficulty scales with the monster the player selected.
+      // The starter Chaser gets a deliberately forgiving opponent; later unlocks get tougher AI.
+      const survivorProfiles={
+        chaser:{hp:150,speed:165,shotDamage:5,shotInterval:1.5,heal:30,bombInterval:38,bombDamage:45},
+        glitchling:{hp:180,speed:174,shotDamage:6,shotInterval:1.32,heal:35,bombInterval:35,bombDamage:50},
+        charger:{hp:210,speed:184,shotDamage:7,shotInterval:1.18,heal:40,bombInterval:32,bombDamage:55},
+        shooter:{hp:235,speed:192,shotDamage:8,shotInterval:1.08,heal:45,bombInterval:30,bombDamage:60},
+        tank:{hp:265,speed:198,shotDamage:9,shotInterval:1,heal:50,bombInterval:28,bombDamage:65},
+        boss:{hp:300,speed:205,shotDamage:10,shotInterval:.92,heal:55,bombInterval:26,bombDamage:70},
+        broodmother:{hp:330,speed:210,shotDamage:11,shotInterval:.86,heal:60,bombInterval:25,bombDamage:75}
+      };
+      this.shapeSurvivorStats=survivorProfiles[this.shapeMonsterType]||survivorProfiles.chaser;
+      player.x=230;player.y=100;player.maxHp=this.shapeSurvivorStats.hp;player.hp=player.maxHp;player.speed=this.shapeSurvivorStats.speed;
+      this.shapeHunter=new Enemy(-180,-80,this.shapeMonsterType);
+      const hunterProfiles={chaser:{hp:150,speed:165},glitchling:{hp:125,speed:185},charger:{hp:190,speed:145},shooter:{hp:145,speed:135},tank:{hp:300,speed:92},boss:{hp:520,speed:112},broodmother:{hp:620,speed:105}};const hpProfile=hunterProfiles[this.shapeMonsterType]||hunterProfiles.chaser;this.shapeHunter.hp=hpProfile.hp;
+      this.shapeHunter.maxHp=this.shapeHunter.hp;this.shapeHunter.speed=hpProfile.speed;
+      this.shapeHunter.wobble=Math.random()*Math.PI*2;
+      this.shapeAttackCooldown=0;this.shapeQueenCooldowns=[0,0,0];this.shapeGlitchWobble=Math.random()*Math.PI*2;this.shapeGlitchBurstTimer=.8+Math.random()*1.1;this.shapeGlitchBurstLeft=0;this.shapeGlitchBurstOffset=0;this.shapeDo=0;this.shapeDecisionTimer=1;this.shapeDoAction='ROAM';this.shapeShopTimer=0;this.shapeBombTimer=0;this.shapeWon=false;this.shapeBombThreat=null;
+    }else{this.shapeHunter=null;this.shapeSurvivorStats=null;}
+    if(this.gameMode==='burger'){player.x=-190;player.y=180;this.camX=0;this.camY=0;}
     this.score = 0;
     this.kills = 0;
     this.time = 0;
+    this.burger = {x:0,y:0,hp:1200,maxHp:1200,radius:86,attackCooldown:0};
+    this.burgerWaveIndex=0; this.burgerWaveTimer=2; this.burgerWaveSpawnQueue=[]; this.burgerWaveEnemies=[];
+    document.getElementById('burger-health-wrap').style.display=this.gameMode==='burger'?'block':'none';
     this.waveScaling = 1;
     this.powerUpsCollected = 0;
-    this.difficultyScale = 1;
+    this.recalculateDifficulty();
     this.coins = 0;
     this.spawnTimer = 0;
     this.bossSpawnTimer = 55;
@@ -2324,6 +2661,14 @@ const game = {
     this.state = 'PLAYING';
     document.getElementById('shop-screen').classList.add('hidden');
     document.getElementById('shop-open').classList.remove('hidden');
+    document.getElementById('touch-controls').style.display='';
+        const shapeAttackButton=document.getElementById('shape-attack');
+        shapeAttackButton.style.display=this.gameMode==='shapeshift'&&this.shapeMonsterType!=='broodmother'?'block':'none';
+        const shapeAttackLabels={chaser:'BITE',glitchling:'GLITCH',charger:'CHARGE',shooter:'SHOOT',tank:'SLAM',boss:'BLAST'};
+        shapeAttackButton.textContent=shapeAttackLabels[this.shapeMonsterType]||'ATTACK';
+        document.getElementById('queen-attacks').style.display=this.gameMode==='shapeshift'&&this.shapeMonsterType==='broodmother'?'flex':'none';
+    document.getElementById('shape-do-wrap').style.display=this.gameMode==='shapeshift'?'block':'none';
+    document.getElementById('shape-hunter-hp').style.display=this.gameMode==='shapeshift'?'block':'none';document.getElementById('health-label').textContent=this.gameMode==='shapeshift'?'SURVIVOR HP':'HEALTH';document.getElementById('dash-touch').style.display=this.gameMode==='shapeshift'?'none':'';document.querySelector('.dash-indicator').style.display=this.gameMode==='shapeshift'?'none':'';
     document.getElementById('boss-bar-wrap').style.display = 'none';
   },
 
@@ -2359,6 +2704,7 @@ const game = {
   },
 
   gameOver() {
+    if(this.gameMode==='shapeshift' && !this.shapeWon){this.state='GAME_OVER';document.getElementById('gameover-stats').innerHTML='YOUR MONSTER WAS DEFEATED. The survivor escaped this time.';document.getElementById('gameover-screen').classList.remove('hidden');document.getElementById('shape-attack').style.display='none';document.getElementById('queen-attacks').style.display='none';return;}
     this.state = 'GAME_OVER';
     Sound.playBoom(0.6);
     document.getElementById('gameover-stats').innerHTML = `
@@ -2369,8 +2715,8 @@ const game = {
   },
 
   recalculateDifficulty() {
-    // Every upgrade makes the swarm tougher and its arrival rate quicker.
-    this.difficultyScale = 1 + this.powerUpsCollected * 0.11;
+    // Preserve the chosen run difficulty while upgrades gradually increase pressure.
+    this.difficultyScale = (this.baseDifficultyScale || 1) * (1 + this.powerUpsCollected * 0.11);
   },
 
   showToast(message) {
@@ -2394,6 +2740,25 @@ const game = {
     this.state = 'PLAYING';
   },
 
+  returnHomeFromGame() {
+    clearInterval(this.difficultyCountdownTimer);
+    this.bombAiming=false;this.bombAimPoint=null;
+    this.state='MENU';
+    ['difficulty-screen','mode-screen','shapeshift-screen','editor-screen','settings-screen','gameover-screen','level-screen','shop-screen'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden');});
+    document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('game-home-btn').style.display='none';
+    document.getElementById('shop-open').classList.add('hidden');
+    document.getElementById('shape-attack').style.display='none';
+    document.getElementById('queen-attacks').style.display='none';
+    document.getElementById('shape-do-wrap').style.display='none';
+    document.getElementById('shape-hunter-hp').style.display='none';
+    document.getElementById('bomb-launch').style.display='none';
+    document.getElementById('bomb-trajectory-mode').style.display='none';
+    document.getElementById('boss-bar-wrap').style.display='none';
+    document.getElementById('burger-health-wrap').style.display='none';
+    return true;
+  },
+
   returnHomeFromShop() {
     if (this.state !== 'SHOP') return;
     document.getElementById('shop-screen').classList.add('hidden');
@@ -2403,7 +2768,9 @@ const game = {
     document.getElementById('settings-screen').classList.add('hidden');
     document.getElementById('gameover-screen').classList.add('hidden');
     document.getElementById('start-screen').classList.remove('hidden');
+    document.getElementById('game-home-btn').style.display='none';
     document.getElementById('boss-bar-wrap').style.display = 'none';
+    document.getElementById('shape-attack').style.display='none';document.getElementById('shape-do-wrap').style.display='none';document.getElementById('shape-hunter-hp').style.display='none';
     this.state = 'MENU';
   },
 
@@ -2446,11 +2813,13 @@ const game = {
   },
 
   spawnWave(dt) {
+    if(this.gameMode==='burger'){ this.spawnBurgerWaves(dt); return; }
     this.spawnTimer += dt;
     this.waveScaling = 1 + (this.time / 60) * 0.45;
 
     // Interval shrinks as game progresses
-    const currentInterval = Math.max(0.22, 1.4 - (this.time / 90) * 0.8 - this.powerUpsCollected * 0.018);
+    const baseInterval = Math.max(0.22, 1.4 - (this.time / 90) * 0.8 - this.powerUpsCollected * 0.018);
+    const currentInterval = baseInterval / (this.difficultySpawnRate || 1);
     if (this.spawnTimer >= currentInterval) {
       this.spawnTimer = 0;
 
@@ -2491,9 +2860,117 @@ const game = {
     }
   },
 
+  spawnBurgerWaves(dt){
+    // Only advance once the current swarm is almost cleared (at most 1-2 survivors).
+    // A scheduled boss must always be defeated before the next stage can begin.
+    if(this.burgerWaveEnemies.length){
+      const alive=this.burgerWaveEnemies.filter(e=>this.enemies.includes(e));
+      const bossStillAlive=alive.some(e=>e.type==='boss'||e.type==='broodmother');
+      const allowedLeft=Math.min(2,Math.max(1,Math.ceil(this.burgerWaveEnemies.length*.12)));
+      if(bossStillAlive || alive.length>allowedLeft)return;
+      this.burgerWaveEnemies=alive;
+    }
+    this.burgerWaveTimer-=dt;
+    if(this.burgerWaveTimer>0)return;
+
+    // Hand-authored opening stages: a gentle learning curve before the first boss at stage 10.
+    // Stages 1-5 stay deliberately small; stages 6-9 add pressure gradually.
+    const waves=[
+      {groups:[['chaser',3]]},                                                   // 1
+      {groups:[['chaser',4],['glitchling',1]]},                                 // 2
+      {groups:[['chaser',5],['glitchling',1]]},                                 // 3
+      {groups:[['chaser',5],['tank',1]]},                                       // 4
+      {groups:[['chaser',6],['glitchling',1],['tank',1]]},                      // 5
+      {groups:[['chaser',6],['glitchling',2],['tank',1]]},                      // 6
+      {groups:[['chaser',7],['glitchling',2],['tank',1],['shooter',1]]},        // 7
+      {groups:[['chaser',8],['glitchling',2],['tank',2],['shooter',1]]},       // 8
+      {groups:[['chaser',9],['glitchling',3],['tank',2],['shooter',1],['charger',1]]} // 9
+    ];
+    const spec=waves[Math.min(this.burgerWaveIndex,waves.length-1)];
+    this.burgerWaveIndex++;
+    const spawned=[];
+    // Enemy toughness, speed and damage rise smoothly rather than spiking in the opening.
+    const stageProgress=Math.min(1,(this.burgerWaveIndex-1)/8);
+    const hpScale=.78+stageProgress*.22;
+    const speedScale=.88+stageProgress*.12;
+    const damageScale=.72+stageProgress*.28;
+    for(const [type,count] of spec.groups){
+      for(let i=0;i<count;i++){
+        const side=i%4, pad=55+Math.random()*90;
+        let x=0,y=0;
+        if(side===0){x=-this.burgerArena.halfW+pad;y=(Math.random()-.5)*this.burgerArena.halfH*2;}
+        if(side===1){x=this.burgerArena.halfW-pad;y=(Math.random()-.5)*this.burgerArena.halfH*2;}
+        if(side===2){x=(Math.random()-.5)*this.burgerArena.halfW*2;y=-this.burgerArena.halfH+pad;}
+        if(side===3){x=(Math.random()-.5)*this.burgerArena.halfW*2;y=this.burgerArena.halfH-pad;}
+        const e=new Enemy(x,y,type);
+        const laterStageScale=1+Math.max(0,this.burgerWaveIndex-9)*.055;
+        e.hp*=hpScale*laterStageScale;e.maxHp=e.hp;
+        e.speed*=speedScale*(1+Math.max(0,this.burgerWaveIndex-9)*.012);
+        e.damage*=damageScale;
+        e.targetBurger=true;
+        this.enemies.push(e);spawned.push(e);
+      }
+    }
+
+    // Scheduled Burger-mode bosses: Colossus at 10, 20, 30...; Brood Queen at 15, 25, 35...
+    let scheduledBossType=null;
+    if(this.burgerWaveIndex>=10 && this.burgerWaveIndex%10===0) scheduledBossType='boss';
+    else if(this.burgerWaveIndex>=15 && this.burgerWaveIndex%10===5) scheduledBossType='broodmother';
+    if(scheduledBossType){
+      const a=Math.random()*Math.PI*2;
+      const bx=Math.cos(a)*(this.burgerArena.halfW-90);
+      const by=Math.sin(a)*(this.burgerArena.halfH-90);
+      const boss=new Enemy(bx,by,scheduledBossType);
+      const bossScale=1+Math.max(0,this.burgerWaveIndex-10)*.055;
+      boss.hp*=bossScale;boss.maxHp=boss.hp;boss.speed*=1+Math.max(0,this.burgerWaveIndex-10)*.012;
+      boss.targetBurger=true;
+      this.activeBoss=boss;
+      this.enemies.push(boss);spawned.push(boss);
+      document.getElementById('boss-bar-wrap').style.display='flex';
+      document.getElementById('boss-name').innerText=boss.name;
+      document.getElementById('boss-bar').style.width='100%';
+      this.showToast(scheduledBossType==='boss'?'⚠ STAGE '+this.burgerWaveIndex+': HYPERION COLOSSUS ⚠':'⚠ STAGE '+this.burgerWaveIndex+': THE BROOD QUEEN ⚠');
+    }
+
+    this.burgerWaveEnemies=spawned;
+    this.burgerWaveTimer=2.5;
+    if(!scheduledBossType)this.showToast(`STAGE ${this.burgerWaveIndex} — SWARM INCOMING!`);
+  },
+  damageBurger(amount){
+    if(this.gameMode!=='burger'||this.burger.hp<=0)return;
+    this.burger.hp=Math.max(0,this.burger.hp-amount);
+    document.getElementById('burger-health-fill').style.width=(this.burger.hp/this.burger.maxHp*100)+'%';
+    if(this.burger.hp<=0){this.showToast('THE BURGER HAS BEEN LOST!');this.gameOver();}
+  },
+  drawBurger(){
+    if(this.gameMode!=='burger')return;
+    const x=this.burger.x-this.camX,y=this.burger.y-this.camY;
+    ctx.save();ctx.translate(x,y);
+    // Soft holographic landing pad
+    const halo=ctx.createRadialGradient(0,0,45,0,0,175);halo.addColorStop(0,'rgba(255,190,75,.22)');halo.addColorStop(1,'rgba(0,220,255,0)');ctx.fillStyle=halo;ctx.beginPath();ctx.arc(0,0,175,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#ffcb6b';ctx.lineWidth=3;ctx.shadowColor='#ffad3d';ctx.shadowBlur=22;ctx.beginPath();ctx.ellipse(0,65,125,34,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
+    // Bottom toasted bun
+    let g=ctx.createLinearGradient(0,10,0,88);g.addColorStop(0,'#f9bd55');g.addColorStop(.55,'#c96b25');g.addColorStop(1,'#743719');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,43,112,43,0,0,Math.PI*2);ctx.fill();
+    // Cheese drape
+    ctx.fillStyle='#ffd83f';ctx.beginPath();ctx.moveTo(-104,4);ctx.lineTo(102,4);ctx.lineTo(92,35);ctx.lineTo(55,28);ctx.lineTo(31,53);ctx.lineTo(3,30);ctx.lineTo(-34,48);ctx.lineTo(-55,26);ctx.lineTo(-96,34);ctx.closePath();ctx.fill();
+    // Lettuce ruffles
+    ctx.fillStyle='#42d66b';ctx.beginPath();ctx.moveTo(-105,-10);for(let i=0;i<=12;i++){const xx=-105+i*17.5;ctx.lineTo(xx,-12+Math.sin(i*2.4)*10);}ctx.lineTo(103,8);ctx.lineTo(-103,8);ctx.closePath();ctx.fill();
+    // Tomato and patty
+    ctx.fillStyle='#e94d55';ctx.beginPath();ctx.ellipse(0,-12,101,20,0,0,Math.PI*2);ctx.fill();
+    g=ctx.createLinearGradient(0,-46,0,0);g.addColorStop(0,'#754027');g.addColorStop(1,'#321a19');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-29,104,23,0,0,Math.PI*2);ctx.fill();
+    // Top bun, glossy toasted dome
+    g=ctx.createLinearGradient(0,-111,0,-34);g.addColorStop(0,'#ffe09a');g.addColorStop(.48,'#eaa044');g.addColorStop(1,'#a84e20');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,-55,108,58,0,Math.PI,Math.PI*2);ctx.lineTo(108,-55);ctx.ellipse(0,-55,108,22,0,0,Math.PI);ctx.fill();
+    ctx.fillStyle='#fff0c1';for(const [sx,sy,rot] of [[-52,-79,-.3],[-19,-94,.2],[18,-88,-.2],[53,-72,.4],[0,-67,.1],[-72,-59,.3]]){ctx.save();ctx.translate(sx,sy);ctx.rotate(rot);ctx.beginPath();ctx.ellipse(0,0,4,2,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+    // Tiny luminous pick / orbital garnish
+    ctx.strokeStyle='#8cf5ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-107);ctx.lineTo(12,-145);ctx.stroke();ctx.fillStyle='#ff5a91';ctx.beginPath();ctx.arc(12,-147,6,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  },
+
   updateHUD() {
+    if(this.gameMode==='burger'){document.getElementById('burger-health-wrap').style.display='block';document.getElementById('burger-health-fill').style.width=Math.max(0,this.burger.hp/this.burger.maxHp*100)+'%';}else document.getElementById('burger-health-wrap').style.display='none';
     if(this.activeBoss){const bar=document.getElementById('boss-bar');if(bar)bar.style.width=Math.max(0,this.activeBoss.hp/this.activeBoss.maxHp*100)+'%';}
     // Health
+    document.getElementById('health-label').textContent=this.gameMode==='shapeshift'?'SURVIVOR HP':'HEALTH';
     const hpPct = Math.max(0, (player.hp / player.maxHp) * 100);
     document.getElementById('hp-bar').style.width = `${hpPct}%`;
     document.getElementById('hp-txt').innerText = `${Math.ceil(player.hp)}/${player.maxHp}`;
@@ -2508,7 +2985,7 @@ const game = {
     document.getElementById('score-txt').innerText = String(Math.floor(this.score)).padStart(5, '0');
     document.getElementById('kills-txt').innerText = this.kills;
     document.getElementById('coins-txt').innerText = this.coins;
-    document.getElementById('shop-open').classList.toggle('hidden', this.state !== 'PLAYING');
+    document.getElementById('shop-open').classList.toggle('hidden', this.state !== 'PLAYING' || this.gameMode==='shapeshift');
     document.getElementById('timer-txt').innerText = this.formatTime(this.time);
 
     // Dash Meter
@@ -2550,12 +3027,15 @@ const game = {
     if (this.state === 'PLAYING') {
       this.updateBombSystem(realDt);
       this.time += dt;
-      this.spawnWave(dt);
-      player.update(dt);
+      if(this.gameMode!=='shapeshift') this.spawnWave(dt);
+      if(this.gameMode==='shapeshift'){this.updateShapeSurvivor(dt);const mx=touchMove.x,my=touchMove.y;let kx=0,ky=0;if(keys['w']||keys['arrowup'])ky--;if(keys['s']||keys['arrowdown'])ky++;if(keys['a']||keys['arrowleft'])kx--;if(keys['d']||keys['arrowright'])kx++;let vx=(mx||kx),vy=(my||ky),vl=Math.hypot(vx,vy)||1;if(vx||vy||(this.shapeMonsterType==='charger'&&this.shapeHunter.shapeCharge?.left>0)){let angle=Math.atan2(vy,vx),speed=this.shapeHunter.speed;if(this.shapeMonsterType==='glitchling'){this.shapeGlitchWobble+=dt*8;this.shapeHunter.wobble=this.shapeGlitchWobble;this.shapeGlitchBurstTimer-=dt;if(this.shapeGlitchBurstTimer<=0&&this.shapeGlitchBurstLeft<=0){this.shapeGlitchBurstLeft=.22;this.shapeGlitchBurstOffset=(Math.random()-.5)*2.1;this.shapeGlitchBurstTimer=.85+Math.random()*1.25;}if(this.shapeGlitchBurstLeft>0){this.shapeGlitchBurstLeft-=dt;speed*=1.75;angle+=this.shapeGlitchBurstOffset;}else{angle+=Math.sin(this.shapeGlitchWobble)*.72;}}if(this.shapeMonsterType==='charger'&&this.shapeHunter.shapeCharge?.left>0){const c=this.shapeHunter.shapeCharge;c.left-=dt;angle=c.angle;speed*=3.1;const nextX=this.shapeHunter.x+Math.cos(angle)*speed*dt,nextY=this.shapeHunter.y+Math.sin(angle)*speed*dt;this.shapeHunter.x=nextX;this.shapeHunter.y=nextY;const cd=Math.hypot(player.x-nextX,player.y-nextY);if(cd<this.shapeHunter.radius+player.radius+12&&!c.hit){c.hit=true;const damage=48;player.hp=Math.max(0,player.hp-damage);this.spawnDamageText(player.x,player.y,`-${damage}`,'#ff9b55');if(player.hp<=0)this.winShapeHunt();}if(c.left<=0)this.shapeHunter.shapeCharge=null;}else{this.shapeHunter.x+=Math.cos(angle)*speed*dt;this.shapeHunter.y+=Math.sin(angle)*speed*dt;}}this.shapeHunter.x=Math.max(-900,Math.min(900,this.shapeHunter.x));this.shapeHunter.y=Math.max(-600,Math.min(600,this.shapeHunter.y));}else player.update(dt);
+      if(this.gameMode==='burger'){player.x=Math.max(-this.burgerArena.halfW+35,Math.min(this.burgerArena.halfW-35,player.x));player.y=Math.max(-this.burgerArena.halfH+35,Math.min(this.burgerArena.halfH-35,player.y));}
 
-      // Camera smoothly follows player with screen shake
-      this.camX = player.x - width / 2;
-      this.camY = player.y - height / 2;
+      // Camera smoothly follows player; burger arena has firm boundaries.
+      const cameraTarget=this.gameMode==='shapeshift'&&this.shapeHunter?this.shapeHunter:player;
+      this.camX = cameraTarget.x - width / 2;
+      this.camY = cameraTarget.y - height / 2;
+      if(this.gameMode==='burger'){this.camX=Math.max(-this.burgerArena.halfW,Math.min(this.burgerArena.halfW-width,this.camX));this.camY=Math.max(-this.burgerArena.halfH,Math.min(this.burgerArena.halfH-height,this.camY));}
       if (this.screenShake > 0) {
         this.camX += (Math.random() - 0.5) * this.screenShake;
         this.camY += (Math.random() - 0.5) * this.screenShake;
@@ -2573,10 +3053,17 @@ const game = {
         }
 
         if (b.isEnemy) {
-          // Check collision with Player
-          const dist = Math.hypot(b.x - player.x, b.y - player.y);
-          if (dist < b.radius + player.radius) {
-            player.takeDamage(b.damage);
+          // Survivor AI shots are tagged separately so they hit the hunter,
+          // not the survivor who fired them. Other hostile shots target the survivor.
+          const target = (this.gameMode==='shapeshift' && b.targetsShapeHunter && this.shapeHunter) ? this.shapeHunter : player;
+          const targetX = target.x;
+          const targetY = target.y;
+          const targetRadius = target.radius;
+          const dist = Math.hypot(b.x - targetX, b.y - targetY);
+          if (dist < b.radius + targetRadius) {
+            if(target===this.shapeHunter){target.hp=Math.max(0,target.hp-b.damage);this.spawnDamageText(target.x,target.y,`-${b.damage}`,'#ffb84d');if(target.hp<=0)this.gameOver();}
+            else if(this.gameMode==='shapeshift' && b.targetsShapeSurvivor){player.hp=Math.max(0,player.hp-b.damage);this.spawnDamageText(player.x,player.y,`-${b.damage}`,b.color||'#ff5577');if(player.hp<=0)this.winShapeHunt();}
+            else player.takeDamage(b.damage);
             this.bullets.splice(i, 1);
             continue;
           }
@@ -2634,6 +3121,7 @@ const game = {
         }
       });
 
+      // SHAPESHIFT enemy projectiles are handled once above and only hit the survivor.
       // Update Enemies
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         this.enemies[i].update(dt, player);
@@ -2691,6 +3179,11 @@ const game = {
     }
     ctx.stroke();
 
+    if(this.gameMode==='burger'){
+      const left=-this.burgerArena.halfW-this.camX,top=-this.burgerArena.halfH-this.camY;
+      ctx.save();ctx.strokeStyle='rgba(255,190,90,.5)';ctx.lineWidth=5;ctx.shadowColor='#ffb44d';ctx.shadowBlur=18;ctx.strokeRect(left,top,this.burgerArena.halfW*2,this.burgerArena.halfH*2);ctx.restore();
+      this.drawBurger();
+    }
     // Render Gems
     this.gems.forEach(g => g.draw(ctx, this.camX, this.camY));
 
@@ -2709,10 +3202,8 @@ const game = {
     // Render throwable bomb and trajectory preview.
     this.drawBombs();
 
-    // Render Player
-    if (this.state !== 'GAME_OVER') {
-      player.draw(ctx, this.camX, this.camY);
-    }
+    // Render player avatar / shapeshift monster
+    if(this.gameMode==='shapeshift'&&this.shapeHunter&&this.state!=='GAME_OVER'){if(this.shapeBombThreat){ctx.save();ctx.strokeStyle='#ffb52c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.shapeBombThreat.x-this.camX,this.shapeBombThreat.y-this.camY,28+Math.sin(this.time*12)*5,0,Math.PI*2);ctx.stroke();ctx.restore();}this.shapeHunter.draw(ctx,this.camX,this.camY);player.draw(ctx,this.camX,this.camY);}else if (this.state !== 'GAME_OVER') { player.draw(ctx, this.camX, this.camY); }
 
     // Render Floating Damage Texts
     this.damageTexts.forEach(d => d.draw(ctx, this.camX, this.camY));

@@ -1006,6 +1006,8 @@
   <div class="title" style="font-size:clamp(27px,5vw,42px)">🌐 MULTIPLAYER LOBBY</div>
   <div class="subtitle">Connect with another pilot before launching your mission.</div>
   <div id="mp-status" class="gold-line" style="margin:18px 0">NOT CONNECTED</div>
+  <button class="btn hidden" id="mp-start-match" type="button" style="margin:8px auto">🚀 START SHARED ARENA</button>
+  <div class="instructions" id="mp-match-note">First test: connect both pilots, then launch the shared movement test.</div>
   <div class="home-actions">
    <button class="btn" id="mp-create" type="button">✦ CREATE ROOM</button>
   </div>
@@ -2871,6 +2873,7 @@ function drawNeonArenaOverlay(g,w,h,camX,camY,mode,idx,t){
    CORE GAME CONTROLLER
    ========================================================================== */
 const player = new Player();
+window.player = player;
 
 const game = {
   state: 'MENU', // MENU, PLAYING, LEVEL_UP, SHOP, GAME_OVER
@@ -4010,6 +4013,9 @@ const game = {
       this.updateHUD();
     }
 
+    // Multiplayer pilot positions are exchanged independently of the local game simulation.
+    if (window.nsMultiplayerTick) window.nsMultiplayerTick(realDt);
+
     // DRAWING CYCLE
     this.render();
     requestAnimationFrame(t => this.loop(t));
@@ -4048,12 +4054,15 @@ const game = {
 
     // Render player avatar / shapeshift monster
     if(this.gameMode==='shapeshift'&&this.shapeHunter&&this.state!=='GAME_OVER'){if(this.shapeBombThreat){ctx.save();ctx.strokeStyle='#ffb52c';ctx.lineWidth=3;ctx.beginPath();ctx.arc(this.shapeBombThreat.x-this.camX,this.shapeBombThreat.y-this.camY,28+Math.sin(this.time*12)*5,0,Math.PI*2);ctx.stroke();ctx.restore();}this.shapeHunter.draw(ctx,this.camX,this.camY);player.draw(ctx,this.camX,this.camY);}else if (this.state !== 'GAME_OVER') { player.draw(ctx, this.camX, this.camY); }
+    if (this.state === 'PLAYING' && window.nsDrawRemotePilot) window.nsDrawRemotePilot(ctx,this.camX,this.camY);
 
     // Render Floating Damage Texts
     this.damageTexts.forEach(d => d.draw(ctx, this.camX, this.camY));
     drawNeonArenaOverlay(ctx,width,height,this.camX,this.camY,this.gameMode,activeArenaIndex,this.time);
   }
 };
+window.game = game;
+
 
 
 // Phone landscape-only orientation and menu-content scroll lever.
@@ -4114,15 +4123,38 @@ window.onload = () => game.init();
 <script>
 (function multiplayerLobby(){
  const $=id=>document.getElementById(id);
- const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help');
- let peer=null,connection=null,roomId='';
+ const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
+ let peer=null,connection=null,roomId='',sendTimer=0,connectedReady=false,isHost=false;
+ const remote={x:0,y:0,targetX:0,targetY:0,color:'#ff69c9',angle:0,lastSeen:0,visible:false};
+ window.nsMultiplayerActive=false;
  const setStatus=(message,color='#7df5ff')=>{status.textContent=message;status.style.color=color;};
- function clean(){try{if(connection){connection.close();connection=null;}}catch(_){}try{if(peer){peer.destroy();peer=null;}}catch(_){}roomId='';roomWrap.classList.add('hidden');setStatus('NOT CONNECTED');help.textContent='Both players need to open the hosted game website. A room code connects the browsers.';}
+ function clean(){try{if(connection){connection.close();connection=null;}}catch(_){}try{if(peer){peer.destroy();peer=null;}}catch(_){}roomId='';connectedReady=false;window.nsMultiplayerActive=false;remote.visible=false;startBtn.classList.add('hidden');roomWrap.classList.add('hidden');setStatus('NOT CONNECTED');help.textContent='Both players need to open the hosted game website. A room code connects the browsers.';matchNote.textContent='First test: connect both pilots, then launch the shared movement test.';}
+ function beginSharedMatch(arenaIndex){
+  if(!connection||!connection.open)return;
+  if(window.nsMultiplayerActive&&window.game?.state==='PLAYING')return;
+  window.nsMultiplayerActive=true;
+  if(window.game){window.game.gameMode='normal';if(Number.isInteger(arenaIndex)){window.game.arenaIndexByMode.normal=arenaIndex;window.game.arenaManualSelection.normal=true;}window.game.startGame('hard');window.player.x=isHost?-60:60;window.player.y=0;}
+  $('multiplayer-screen').classList.add('hidden');
+  setStatus('✓ SHARED ARENA ACTIVE','#8cffb0');
+  matchNote.textContent='Both pilots are in the arena. Move around to see each other.';
+ }
  function connected(conn,host){
+  isHost=!!host;
   if(connection&&connection!==conn){conn.close();return;} connection=conn;
-  conn.on('open',()=>{setStatus('✓ CONNECTED TO '+(host?'GUEST':'HOST'),'#8cffb0');help.textContent='Connection established. This is currently the multiplayer connection test; shared gameplay is the next implementation stage.';conn.send({type:'ns-overdrive-handshake',version:1,role:host?'host':'guest',time:Date.now()});});
-  conn.on('data',data=>{if(data&&data.type==='ns-overdrive-handshake'){setStatus('✓ BOTH PILOTS CONNECTED','#8cffb0');help.textContent='The two browsers can now exchange game data. Keep both tabs open.';}});
-  conn.on('close',()=>{connection=null;setStatus('CONNECTION CLOSED','#ff9b9b');help.textContent='The other player disconnected. You can create or join another room.';});
+  conn.on('open',()=>{setStatus('✓ CONNECTED TO '+(host?'GUEST':'HOST'),'#8cffb0');help.textContent='Connection established. Both pilots can now launch the movement test.';conn.send({type:'ns-overdrive-handshake',version:2,role:host?'host':'guest',time:Date.now()});});
+  conn.on('data',data=>{
+   if(!data||typeof data!=='object')return;
+   if(data.type==='ns-overdrive-handshake'){
+    setStatus('✓ BOTH PILOTS CONNECTED','#8cffb0');help.textContent='Connection ready. Tap START SHARED ARENA on either device.';startBtn.classList.remove('hidden');
+   }else if(data.type==='ns-overdrive-start'){
+    beginSharedMatch(Number.isInteger(data.arenaIndex)?data.arenaIndex:undefined);
+   }else if(data.type==='ns-overdrive-start-request'&&isHost){
+    const arenaIndex=window.game?.arenaIndexByMode?.normal||0;connection.send({type:'ns-overdrive-start',arenaIndex});beginSharedMatch(arenaIndex);
+   }else if(data.type==='ns-overdrive-position'&&Number.isFinite(data.x)&&Number.isFinite(data.y)){
+    remote.targetX=data.x;remote.targetY=data.y;remote.color=typeof data.color==='string'&&/^#[0-9a-f]{6}$/i.test(data.color)?data.color:'#ff69c9';remote.angle=Number.isFinite(data.angle)?data.angle:remote.angle;remote.lastSeen=performance.now();remote.visible=true;
+   }
+  });
+  conn.on('close',()=>{connection=null;connectedReady=false;remote.visible=false;window.nsMultiplayerActive=false;startBtn.classList.add('hidden');setStatus('CONNECTION CLOSED','#ff9b9b');help.textContent='The other player disconnected. You can create or join another room.';});
   conn.on('error',err=>{setStatus('CONNECTION ERROR','#ff9b9b');help.textContent=(err&&err.message)||'The connection was interrupted.';});
  }
  $('mp-create').addEventListener('click',()=>{clean();if(!window.Peer){setStatus('CONNECTION LIBRARY DID NOT LOAD','#ff9b9b');help.textContent='Check your internet connection and reload the hosted game.';return;}
@@ -4133,9 +4165,17 @@ window.onload = () => game.init();
  });
  $('mp-join').addEventListener('click',()=>{const id=joinInput.value.trim().toUpperCase();if(!id){setStatus('ENTER A ROOM CODE','#ffcf70');return;}clean();if(!window.Peer){setStatus('CONNECTION LIBRARY DID NOT LOAD','#ff9b9b');return;}setStatus('CONNECTING…');peer=new Peer();peer.on('open',()=>{const conn=peer.connect(id,{reliable:true});connected(conn,false);});peer.on('error',err=>{setStatus('JOIN FAILED: '+(err.type||'unknown'),'#ff9b9b');help.textContent='Check the room code and make sure the host is still waiting in their room.';});});
  $('mp-copy').addEventListener('click',async()=>{const value=roomCode.textContent;try{await navigator.clipboard.writeText(value);help.textContent='Room code copied. Send it to your friend.';}catch(_){joinInput.value=value;joinInput.focus();joinInput.select();help.textContent='Select and copy the room code above.';}});
+ startBtn.addEventListener('click',()=>{if(!connection||!connection.open)return;if(isHost){const arenaIndex=window.game?.arenaIndexByMode?.normal||0;connection.send({type:'ns-overdrive-start',arenaIndex});beginSharedMatch(arenaIndex);}else{connection.send({type:'ns-overdrive-start-request'});help.textContent='Asked the room host to start the shared arena…';}});
  $('mp-disconnect').addEventListener('click',clean);
+ window.nsMultiplayerTick=function(dt){
+  if(window.nsMultiplayerActive&&connection&&connection.open&&window.game&&window.game.state==='PLAYING'){
+   sendTimer+=dt;if(sendTimer>=.05){sendTimer=0;try{connection.send({type:'ns-overdrive-position',x:window.player.x,y:window.player.y,color:window.player.cosmeticColor||'#00f3ff',angle:0});}catch(_){} }
+  }
+  if(remote.visible){remote.x+=(remote.targetX-remote.x)*Math.min(1,dt*15);remote.y+=(remote.targetY-remote.y)*Math.min(1,dt*15);if(performance.now()-remote.lastSeen>2500)remote.visible=false;}
+ };
+ window.nsDrawRemotePilot=function(ctx,camX,camY){if(!window.nsMultiplayerActive||!remote.visible)return;const x=remote.x-camX,y=remote.y-camY,c=remote.color;ctx.save();ctx.translate(x,y);ctx.rotate(remote.angle);ctx.shadowColor=c;ctx.shadowBlur=19;ctx.fillStyle='#11182b';ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-14,-12);ctx.lineTo(-7,0);ctx.lineTo(-14,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(0,0,3.2,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillText('OTHER PILOT',x,y-24);ctx.restore();};
  window.addEventListener('beforeunload',()=>{try{peer&&peer.destroy();}catch(_){}});
-})();
+})();;
 </script>
 
 <div id="save-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="save-title">

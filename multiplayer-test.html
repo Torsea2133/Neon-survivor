@@ -4160,8 +4160,8 @@ window.onload = () => game.init();
     for(const snap of data.enemies){
      if(!snap||typeof snap.id!=='string'||!Number.isFinite(snap.x)||!Number.isFinite(snap.y))continue;
      incoming.add(snap.id);let e=remoteEnemies.get(snap.id);
-     if(!e){e=new Enemy(snap.x,snap.y,snap.type||'chaser');e.__nsRemote=true;remoteEnemies.set(snap.id,e);window.game.enemies.push(e);}
-     e.x=snap.x;e.y=snap.y;e.hp=snap.hp;e.maxHp=snap.maxHp;e.radius=snap.radius;e.speed=snap.speed;e.damage=snap.damage;e.shootTimer=snap.shootTimer||0;
+     if(!e){e=new Enemy(snap.x,snap.y,snap.type||'chaser');e.__nsRemote=true;e.__nsTargetX=snap.x;e.__nsTargetY=snap.y;e.__nsHasSnapshot=true;remoteEnemies.set(snap.id,e);window.game.enemies.push(e);}
+     e.__nsTargetX=snap.x;e.__nsTargetY=snap.y;if(!e.__nsHasSnapshot){e.x=snap.x;e.y=snap.y;e.__nsHasSnapshot=true;}e.hp=snap.hp;e.maxHp=snap.maxHp;e.radius=snap.radius;e.speed=snap.speed;e.damage=snap.damage;e.shootTimer=snap.shootTimer||0;
      if(Number.isFinite(snap.wobble))e.wobble=snap.wobble;if(Number.isFinite(snap.chargeTimer))e.chargeTimer=snap.chargeTimer;if(Number.isFinite(snap.charging))e.charging=snap.charging;if(Number.isFinite(snap.chargeAngle))e.chargeAngle=snap.chargeAngle;
      if(Number.isFinite(snap.minionTimer))e.minionTimer=snap.minionTimer;if(Number.isFinite(snap.broodAttackTimer))e.broodAttackTimer=snap.broodAttackTimer;if(Number.isFinite(snap.broodAttackIndex))e.broodAttackIndex=snap.broodAttackIndex;
      e.isBroodMinion=!!snap.isBroodMinion;e.targetBurger=!!snap.targetBurger;e.aggroTimer=snap.aggroTimer||0;
@@ -4186,7 +4186,12 @@ window.onload = () => game.init();
   if(window.nsMultiplayerActive&&connection&&connection.open&&window.game&&window.game.state==='PLAYING'){
    sendTimer+=dt;if(sendTimer>=.05){sendTimer=0;try{connection.send({type:'ns-overdrive-position',x:window.player.x,y:window.player.y,color:window.player.cosmeticColor||'#00f3ff',angle:0});}catch(_){} }
    // The room host is authoritative for enemy spawns, positions, health and removals.
-   if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.10){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
+   if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.05){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
+  }
+  if(window.nsMultiplayerActive&&!window.nsMultiplayerIsHost&&window.game){
+   // Smooth authoritative monster snapshots instead of snapping them every packet.
+   const blend=1-Math.exp(-Math.max(0,dt)*14);
+   for(const e of remoteEnemies.values()){if(Number.isFinite(e.__nsTargetX)&&Number.isFinite(e.__nsTargetY)){e.x+=(e.__nsTargetX-e.x)*blend;e.y+=(e.__nsTargetY-e.y)*blend;}}
   }
   if(remote.visible){remote.x+=(remote.targetX-remote.x)*Math.min(1,dt*15);remote.y+=(remote.targetY-remote.y)*Math.min(1,dt*15);if(performance.now()-remote.lastSeen>2500)remote.visible=false;}
  };

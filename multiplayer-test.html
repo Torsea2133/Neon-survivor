@@ -3926,8 +3926,8 @@ const game = {
             this.bullets.splice(i, 1);
             continue;
           }
-        } else {
-          // Check collision with Enemies
+        } else if(!window.nsMultiplayerActive||window.nsMultiplayerIsHost) {
+          // Only the host resolves damage against the shared authoritative monster swarm.
           for (let j = this.enemies.length - 1; j >= 0; j--) {
             const e = this.enemies[j];
             const dist = Math.hypot(b.x - e.x, b.y - e.y);
@@ -4128,7 +4128,8 @@ window.onload = () => game.init();
  const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
  let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0;
  const remoteEnemies=new Map();
- const remote={x:0,y:0,targetX:0,targetY:0,color:'#ff69c9',angle:0,lastSeen:0,visible:false};
+ const remote={x:0,y:0,targetX:0,targetY:0,color:'#ff69c9',angle:0,lastSeen:0,visible:false,loadout:{},coreColor:'#ff0055'};
+ const remoteShots=[];
  window.nsMultiplayerActive=false;
  const setStatus=(message,color='#7df5ff')=>{status.textContent=message;status.style.color=color;};
  function clean(){try{if(connection){connection.close();connection=null;}}catch(_){}try{if(peer){peer.destroy();peer=null;}}catch(_){}roomId='';connectedReady=false;window.nsMultiplayerActive=false;window.nsMultiplayerIsHost=false;remoteEnemies.clear();startBtn.classList.add('hidden');roomWrap.classList.add('hidden');setStatus('NOT CONNECTED');help.textContent='Both players need to open the hosted game website. A room code connects the browsers.';matchNote.textContent='Connect both pilots, then launch the shared arena. The host controls the shared monster swarm.';}
@@ -4154,7 +4155,7 @@ window.onload = () => game.init();
    }else if(data.type==='ns-overdrive-start-request'&&isHost){
     const arenaIndex=window.game?.arenaIndexByMode?.normal||0;connection.send({type:'ns-overdrive-start',arenaIndex});beginSharedMatch(arenaIndex);
    }else if(data.type==='ns-overdrive-position'&&Number.isFinite(data.x)&&Number.isFinite(data.y)){
-    remote.targetX=data.x;remote.targetY=data.y;remote.color=typeof data.color==='string'&&/^#[0-9a-f]{6}$/i.test(data.color)?data.color:'#ff69c9';remote.angle=Number.isFinite(data.angle)?data.angle:remote.angle;remote.lastSeen=performance.now();remote.visible=true;
+    remote.targetX=data.x;remote.targetY=data.y;remote.color=typeof data.color==='string'&&/^#[0-9a-f]{6}$/i.test(data.color)?data.color:'#ff69c9';remote.angle=Number.isFinite(data.angle)?data.angle:remote.angle;if(data.loadout&&typeof data.loadout==='object')remote.loadout=data.loadout;if(typeof data.coreColor==='string'&&/^#[0-9a-f]{6}$/i.test(data.coreColor))remote.coreColor=data.coreColor;remote.lastSeen=performance.now();remote.visible=true;remoteShots.length=0;if(Array.isArray(data.shots)){for(const shot of data.shots.slice(0,80)){if(shot&&Number.isFinite(shot.x)&&Number.isFinite(shot.y))remoteShots.push({x:shot.x,y:shot.y,color:typeof shot.color==='string'&&/^#[0-9a-f]{6}$/i.test(shot.color)?shot.color:'#00f3ff',radius:Number.isFinite(shot.radius)?shot.radius:5});}}
    }else if(data.type==='ns-overdrive-enemies'&&!isHost&&Array.isArray(data.enemies)&&window.game){
     const incoming=new Set();
     for(const snap of data.enemies){
@@ -4166,7 +4167,7 @@ window.onload = () => game.init();
      if(Number.isFinite(snap.minionTimer))e.minionTimer=snap.minionTimer;if(Number.isFinite(snap.broodAttackTimer))e.broodAttackTimer=snap.broodAttackTimer;if(Number.isFinite(snap.broodAttackIndex))e.broodAttackIndex=snap.broodAttackIndex;
      e.isBroodMinion=!!snap.isBroodMinion;e.targetBurger=!!snap.targetBurger;e.aggroTimer=snap.aggroTimer||0;
     }
-    for(const [id,e] of remoteEnemies){if(!incoming.has(id)){const i=window.game.enemies.indexOf(e);if(i>=0)window.game.enemies.splice(i,1);remoteEnemies.delete(id);}}
+    for(const [id,e] of remoteEnemies){if(!incoming.has(id)){e.__nsMissingSnapshots=(e.__nsMissingSnapshots||0)+1;if(e.__nsMissingSnapshots>=8){const i=window.game.enemies.indexOf(e);if(i>=0)window.game.enemies.splice(i,1);remoteEnemies.delete(id);}}else e.__nsMissingSnapshots=0;}
    }
   });
   conn.on('close',()=>{connection=null;connectedReady=false;remote.visible=false;window.nsMultiplayerActive=false;startBtn.classList.add('hidden');setStatus('CONNECTION CLOSED','#ff9b9b');help.textContent='The other player disconnected. You can create or join another room.';});
@@ -4184,7 +4185,7 @@ window.onload = () => game.init();
  $('mp-disconnect').addEventListener('click',clean);
  window.nsMultiplayerTick=function(dt){
   if(window.nsMultiplayerActive&&connection&&connection.open&&window.game&&window.game.state==='PLAYING'){
-   sendTimer+=dt;if(sendTimer>=.05){sendTimer=0;try{connection.send({type:'ns-overdrive-position',x:window.player.x,y:window.player.y,color:window.player.cosmeticColor||'#00f3ff',angle:0});}catch(_){} }
+   sendTimer+=dt;if(sendTimer>=.05){sendTimer=0;try{connection.send({type:'ns-overdrive-position',x:window.player.x,y:window.player.y,color:window.player.cosmeticColor||'#00f3ff',angle:0,loadout:safeJSON('ns_equipped_cosmetics',{}),coreColor:GameStore.get('ns_equipped_core')||'#ff0055',shots:window.game.bullets.filter(b=>!b.isEnemy).slice(0,80).map(b=>({x:b.x,y:b.y,color:b.color,radius:b.radius}))});}catch(_){} }
    // The room host is authoritative for enemy spawns, positions, health and removals.
    if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.05){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
   }
@@ -4195,7 +4196,24 @@ window.onload = () => game.init();
   }
   if(remote.visible){remote.x+=(remote.targetX-remote.x)*Math.min(1,dt*15);remote.y+=(remote.targetY-remote.y)*Math.min(1,dt*15);if(performance.now()-remote.lastSeen>2500)remote.visible=false;}
  };
- window.nsDrawRemotePilot=function(ctx,camX,camY){if(!window.nsMultiplayerActive||!remote.visible)return;const x=remote.x-camX,y=remote.y-camY,c=remote.color;ctx.save();ctx.translate(x,y);ctx.rotate(remote.angle);ctx.shadowColor=c;ctx.shadowBlur=19;ctx.fillStyle='#11182b';ctx.strokeStyle=c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-14,-12);ctx.lineTo(-7,0);ctx.lineTo(-14,12);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.shadowBlur=8;ctx.beginPath();ctx.arc(0,0,3.2,0,Math.PI*2);ctx.fill();ctx.restore();ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillText('OTHER PILOT',x,y-24);ctx.restore();};
+ window.nsDrawRemotePilot=function(ctx,camX,camY){
+  if(!window.nsMultiplayerActive)return;
+  // Render the other pilot using the same selected hull family and cosmetic accents.
+  if(remote.visible){
+   const x=remote.x-camX,y=remote.y-camY,c=remote.color,l=remote.loadout||{},skin=l.skin||'default';
+   ctx.save();ctx.translate(x,y);ctx.rotate(remote.angle||0);ctx.shadowColor=c;ctx.shadowBlur=18;ctx.fillStyle=({toxic:'#132719',rose:'#281329',gold:'#292313',violet:'#1d1530',ice:'#102630'})[l.color]||'#0f1423';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();
+   if(skin==='skin-leviathan'){ctx.moveTo(22,0);ctx.quadraticCurveTo(7,-6,-5,-2);ctx.lineTo(-15,-21);ctx.quadraticCurveTo(-23,-24,-19,-9);ctx.lineTo(-9,0);ctx.lineTo(-19,9);ctx.quadraticCurveTo(-23,24,-15,21);ctx.lineTo(-5,2);ctx.quadraticCurveTo(7,6,22,0);}
+   else if(skin==='skin-titan'){ctx.moveTo(17,0);ctx.lineTo(10,-14);ctx.lineTo(-5,-15);ctx.lineTo(-15,-21);ctx.lineTo(-18,-10);ctx.lineTo(-13,0);ctx.lineTo(-18,10);ctx.lineTo(-15,21);ctx.lineTo(-5,15);ctx.lineTo(10,14);}
+   else if(skin==='skin-mantis'){ctx.moveTo(22,0);ctx.lineTo(2,-5);ctx.lineTo(-8,-24);ctx.lineTo(-5,-8);ctx.lineTo(-19,-16);ctx.lineTo(-10,-3);ctx.lineTo(-16,0);ctx.lineTo(-10,3);ctx.lineTo(-19,16);ctx.lineTo(-5,8);ctx.lineTo(-8,24);ctx.lineTo(2,5);}
+   else if(skin==='skin-phantom'){ctx.moveTo(0,-21);ctx.lineTo(9,-9);ctx.lineTo(22,-4);ctx.lineTo(12,5);ctx.lineTo(8,21);ctx.lineTo(0,12);ctx.lineTo(-8,21);ctx.lineTo(-12,5);ctx.lineTo(-22,-4);ctx.lineTo(-9,-9);}
+   else{ctx.moveTo(16,0);ctx.lineTo(-12,-11);ctx.lineTo(-6,0);ctx.lineTo(-12,11);}
+   ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=10;ctx.strokeStyle=c;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-8,0);ctx.stroke();ctx.fillStyle=remote.coreColor||'#ff0055';ctx.shadowColor=remote.coreColor||'#ff0055';ctx.shadowBlur=15;ctx.beginPath();ctx.arc(-3,0,5,0,Math.PI*2);ctx.fill();
+   const hat=l.hat;if(hat){ctx.fillStyle=hat==='royalhat'||hat==='tinycrown'?'#ffd34e':hat==='wizardhat'?'#8c65ff':'#ff4fd8';ctx.shadowBlur=8;if(hat==='halo'){ctx.strokeStyle='#ffe88a';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,-17,9,3,0,0,Math.PI*2);ctx.stroke();}else if(hat==='antenna'){ctx.strokeStyle='#8efaff';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,-19);ctx.stroke();ctx.beginPath();ctx.arc(0,-21,3,0,Math.PI*2);ctx.fill();}else if(hat==='wizardhat'){ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(0,-22);ctx.lineTo(7,-8);ctx.closePath();ctx.fill();}else{ctx.fillRect(-7,-14,14,5);}}
+   ctx.restore();ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillText('OTHER PILOT',x,y-30);ctx.restore();
+  }
+  // Remote shots are visual-only here; damage remains resolved by the host.
+  for(const shot of remoteShots){ctx.save();ctx.fillStyle=shot.color;ctx.shadowColor=shot.color;ctx.shadowBlur=11;ctx.beginPath();ctx.arc(shot.x-camX,shot.y-camY,shot.radius,0,Math.PI*2);ctx.fill();ctx.restore();}
+ };
  window.addEventListener('beforeunload',()=>{try{peer&&peer.destroy();}catch(_){}});
 })();;
 </script>

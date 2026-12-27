@@ -3883,14 +3883,19 @@ const game = {
     const dt = realDt * (this.bombAiming && !window.nsMultiplayerActive ? 0.12 : 1);
 
     if (this.state === 'PLAYING') {
-      this.arenaRotationTimer+=realDt;
-      if(this.arenaRotationTimer>=this.arenaRotationInterval){
-        this.arenaRotationTimer%=this.arenaRotationInterval;
-        const pool=NEON_ARENA_POOLS[this.gameMode]||NEON_ARENA_POOLS.normal;
-        let next=Math.floor(Math.random()*pool.length);
-        if(pool.length>1&&next===this.arenaIndexByMode[this.gameMode])next=(next+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;
-        this.arenaIndexByMode[this.gameMode]=next;
-        this.showToast('NEW ARENA: '+pool[next][0]+(naFxText(this.gameMode,next)?' - '+naFxText(this.gameMode,next):''));
+      // In multiplayer, only the host chooses the next arena and broadcasts it.
+      // Independent random rolls on each device used to split the players onto different maps.
+      if(!window.nsMultiplayerActive||window.nsMultiplayerIsHost){
+        this.arenaRotationTimer+=realDt;
+        if(this.arenaRotationTimer>=this.arenaRotationInterval){
+          this.arenaRotationTimer%=this.arenaRotationInterval;
+          const pool=NEON_ARENA_POOLS[this.gameMode]||NEON_ARENA_POOLS.normal;
+          let next=Math.floor(Math.random()*pool.length);
+          if(pool.length>1&&next===this.arenaIndexByMode[this.gameMode])next=(next+1+Math.floor(Math.random()*(pool.length-1)))%pool.length;
+          this.arenaIndexByMode[this.gameMode]=next;
+          this.showToast('NEW ARENA: '+pool[next][0]+(naFxText(this.gameMode,next)?' - '+naFxText(this.gameMode,next):''));
+          if(window.nsMultiplayerActive&&window.nsMultiplayerSend)window.nsMultiplayerSend({type:'ns-overdrive-arena-change',index:next});
+        }
       }
       this.updateBombSystem(realDt);
       this.time += dt;
@@ -3901,7 +3906,8 @@ const game = {
       if(this.gameMode==='burger'){player.x=Math.max(-this.burgerArena.halfW+35,Math.min(this.burgerArena.halfW-35,player.x));player.y=Math.max(-this.burgerArena.halfH+35,Math.min(this.burgerArena.halfH-35,player.y));}
 
       // Camera smoothly follows player; burger arena has firm boundaries.
-      const cameraTarget=this.gameMode==='shapeshift'&&this.shapeHunter?this.shapeHunter:player;
+      const spectatorTarget=(window.nsMultiplayerActive&&window.nsMpDead&&window.nsRemotePilotState&&window.nsRemotePilotState.visible&&!window.nsRemotePilotState.dead)?window.nsRemotePilotState:null;
+      const cameraTarget=spectatorTarget||(this.gameMode==='shapeshift'&&this.shapeHunter?this.shapeHunter:player);
       this.camX = cameraTarget.x - width / 2;
       this.camY = cameraTarget.y - height / 2;
       if(this.gameMode==='burger'){this.camX=Math.max(-this.burgerArena.halfW,Math.min(this.burgerArena.halfW-width,this.camX));this.camY=Math.max(-this.burgerArena.halfH,Math.min(this.burgerArena.halfH-height,this.camY));}
@@ -4000,7 +4006,7 @@ const game = {
         const enemy=this.enemies[i];
         const rp=window.nsMultiplayerActive&&window.nsMultiplayerIsHost?window.nsRemotePilotState:null;
         let enemyTarget=player;
-        if(rp&&rp.visible&&!rp.dead&&Math.hypot(enemy.x-rp.x,enemy.y-rp.y)<Math.hypot(enemy.x-player.x,enemy.y-player.y)){
+        if(rp&&rp.visible&&!rp.dead&&(window.nsMpDead||Math.hypot(enemy.x-rp.x,enemy.y-rp.y)<Math.hypot(enemy.x-player.x,enemy.y-player.y))){
           enemyTarget={x:rp.x,y:rp.y,radius:24,takeDamage:(amount)=>{const now=performance.now();if(now-(enemy.__nsRemoteHitAt||0)>850){enemy.__nsRemoteHitAt=now;window.nsMultiplayerSend({type:'ns-overdrive-remote-damage',damage:Math.max(5,Math.min(28,Math.round(amount*60)))});}}};
         }
         enemy.update(dt, enemyTarget);
@@ -4144,7 +4150,7 @@ window.onload = () => game.init();
 (function multiplayerLobby(){
  const $=id=>document.getElementById(id);
  const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
- const MP_BUILD='MP-2026.12.27.02';
+ const MP_BUILD='MP-2026.12.27.04';
  let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0,buildCompatible=false,buildMismatch=false;
  window.nsMpNextEnemyId=()=>nextEnemyId++;
  const remoteEnemies=new Map();
@@ -4157,7 +4163,15 @@ window.onload = () => game.init();
  function renderLifeHud(){const h=ensureLifeHud();if(!window.nsMultiplayerActive){h.style.display='none';return;}h.style.display='block';const own='♥'.repeat(Math.max(0,mpLives))+'♡'.repeat(Math.max(0,3-mpLives));const other='♥'.repeat(Math.max(0,remoteLives))+'♡'.repeat(Math.max(0,3-remoteLives));h.innerHTML=`<span style="font-size:9px;opacity:.65;display:block;margin-bottom:3px">${MP_BUILD}</span>YOU ${own} &nbsp;·&nbsp; TEAMMATE ${other}`+(mpDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">SPECTATING · RESPAWNING IN ${Math.max(0,Math.ceil((mpRespawnAt-Date.now())/1000))}s</div>`:(remoteDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">TEAMMATE SPECTATING</div>`:''));}
  function finishSharedMatch(){if(matchEnded)return;matchEnded=true;window.nsMpMatchEnding=true;try{connection&&connection.open&&connection.send({type:'ns-overdrive-match-over'});}catch(_){}if(window.game&&window.game.state!=='GAME_OVER')window.game.gameOver();renderLifeHud();}
  window.nsMpDead=false;
- window.nsMpHandleDeath=function(){if(!window.nsMultiplayerActive||mpDead||matchEnded)return;mpLives=Math.max(0,mpLives-1);mpDead=true;window.nsMpDead=true;mpRespawnAt=Date.now()+15000;window.player.hp=0;window.player.isInvulnerable=true;try{connection&&connection.open&&connection.send({type:'ns-overdrive-life-state',lives:mpLives,dead:true,stamp:Date.now()});}catch(_){}if(mpLives<=0){finishSharedMatch();return;}renderLifeHud();};
+ window.nsMpHandleDeath=function(){
+  if(!window.nsMultiplayerActive||mpDead||matchEnded)return;
+  mpLives=Math.max(0,mpLives-1);mpDead=true;window.nsMpDead=true;
+  mpRespawnAt=Date.now()+15000;window.player.hp=0;window.player.isInvulnerable=true;
+  // Immediately tell the teammate; the game loop keeps running while this pilot spectates.
+  try{connection&&connection.open&&connection.send({type:'ns-overdrive-life-state',lives:mpLives,dead:true,stamp:Date.now()});}catch(_){}
+  if(mpLives<=0){finishSharedMatch();return;}
+  renderLifeHud();
+ };
  window.nsRemotePilotState=remote;
  window.nsMultiplayerActive=false;
  window.nsMultiplayerSend=(payload)=>{try{if(connection&&connection.open)connection.send(payload);}catch(_){}};
@@ -4186,6 +4200,8 @@ window.onload = () => game.init();
     beginSharedMatch(Number.isInteger(data.arenaIndex)?data.arenaIndex:undefined);
    }else if(data.type==='ns-overdrive-start-request'&&isHost){
     const arenaIndex=window.game?.arenaIndexByMode?.normal||0;connection.send({type:'ns-overdrive-start',version:MP_BUILD,arenaIndex});beginSharedMatch(arenaIndex);
+   }else if(data.type==='ns-overdrive-arena-change'&&!isHost&&Number.isInteger(data.index)&&window.game){
+    const pool=NEON_ARENA_POOLS.normal||[];if(data.index>=0&&data.index<pool.length){window.game.arenaIndexByMode.normal=data.index;window.game.arenaManualSelection.normal=true;window.game.arenaRotationTimer=0;window.game.showToast('NEW ARENA: '+pool[data.index][0]+(naFxText('normal',data.index)?' - '+naFxText('normal',data.index):''));}
    }else if(data.type==='ns-overdrive-life-state'&&Number.isFinite(data.lives)){
     remoteLives=Math.max(0,Math.min(3,Math.floor(data.lives)));remoteDead=!!data.dead;renderLifeHud();if(remoteLives<=0)finishSharedMatch();
    }else if(data.type==='ns-overdrive-match-over'){
@@ -4235,8 +4251,18 @@ window.onload = () => game.init();
    // The room host is authoritative for enemy spawns, positions, health and removals.
    if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.05){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
   }
-  if(window.nsMultiplayerActive&&window.game&&!matchEnded){
-   if(mpDead){if(remote.visible){window.player.x=remote.x;window.player.y=remote.y;}if(Date.now()>=mpRespawnAt){mpDead=false;window.nsMpDead=false;window.player.hp=window.player.maxHp;window.player.x=(remote.visible?remote.x:window.player.x)+(Math.random()-.5)*46;window.player.y=(remote.visible?remote.y:window.player.y)+(Math.random()-.5)*46;window.player.isInvulnerable=false;try{connection&&connection.open&&connection.send({type:'ns-overdrive-life-state',lives:mpLives,dead:false,stamp:Date.now()});}catch(_){}renderLifeHud();}else renderLifeHud();}
+  if(window.nsMultiplayerActive&&window.game&&!matchEnded&&mpDead){
+   // Camera follows the teammate while the local pilot stays dead and hidden.
+   if(Date.now()>=mpRespawnAt){
+    const spawnX=remote.visible&&!remote.dead?remote.x:window.player.x;
+    const spawnY=remote.visible&&!remote.dead?remote.y:window.player.y;
+    mpDead=false;window.nsMpDead=false;
+    window.player.x=spawnX+(Math.random()-.5)*46;window.player.y=spawnY+(Math.random()-.5)*46;
+    window.player.hp=window.player.maxHp;window.player.isInvulnerable=false;
+    window.player.dashTimeLeft=0;window.player.ghostTrails=[];
+    try{connection&&connection.open&&connection.send({type:'ns-overdrive-life-state',lives:mpLives,dead:false,stamp:Date.now()});}catch(_){}
+    renderLifeHud();
+   }else renderLifeHud();
   }
   if(window.nsMultiplayerActive&&!window.nsMultiplayerIsHost&&window.game){
    // Smooth authoritative monster snapshots instead of snapping them every packet.

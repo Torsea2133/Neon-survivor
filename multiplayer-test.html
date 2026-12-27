@@ -1880,7 +1880,7 @@ class Player {
     Sound.playPew(550, 0.08);
   }
 
-  draw(ctx, camX, camY, visualOverride = null) {
+  draw(ctx, camX, camY) {
     const sx = this.x - camX;
     const sy = this.y - camY;
 
@@ -1917,9 +1917,9 @@ class Player {
     ctx.save();
     ctx.translate(sx, sy);
     const aim = getAimPoint();
-    const aimAngle = Number.isFinite(visualOverride?.angle) ? visualOverride.angle : Math.atan2(aim.y - this.y, aim.x - this.x);
+    const aimAngle = Math.atan2(aim.y - this.y, aim.x - this.x);
     ctx.rotate(aimAngle);
-    const loadout=visualOverride?.loadout || safeJSON('ns_equipped_cosmetics',{});
+    const loadout=safeJSON('ns_equipped_cosmetics',{});
     if(loadout.aura){
       ctx.save();ctx.globalAlpha=.78;ctx.lineWidth=2;ctx.shadowBlur=14;
       if(loadout.aura==='flame'){ctx.strokeStyle='#ff9b55';ctx.shadowColor='#ff6b35';for(let i=0;i<5;i++){const a=i*Math.PI*2/5+performance.now()/900;ctx.beginPath();ctx.moveTo(Math.cos(a)*17,Math.sin(a)*12);ctx.quadraticCurveTo(Math.cos(a)*31,Math.sin(a)*27,Math.cos(a+.22)*20,Math.sin(a+.22)*12);ctx.stroke();}}
@@ -1957,7 +1957,7 @@ class Player {
     ctx.restore();
 
     // Reactor cores are now substantial little machines, not tiny dots.
-    const coreId=loadout.core||'ember',coreColor=visualOverride?.coreColor||GameStore.get('ns_equipped_core')||'#ff0055',pulse=performance.now()/420;
+    const coreId=loadout.core||'ember',coreColor=GameStore.get('ns_equipped_core')||'#ff0055',pulse=performance.now()/420;
     ctx.save();ctx.translate(-3,0);ctx.shadowColor=coreColor;ctx.shadowBlur=20;ctx.lineWidth=1.8;ctx.globalAlpha=.96;
     if(coreId==='ember'){
       ctx.rotate(pulse*.45);ctx.strokeStyle='#ffb16b';ctx.beginPath();ctx.arc(0,0,10,0,Math.PI*1.72);ctx.stroke();ctx.rotate(-pulse*.9);ctx.strokeStyle=coreColor;ctx.beginPath();ctx.moveTo(-10,-5);ctx.lineTo(-5,-10);ctx.lineTo(5,-10);ctx.lineTo(10,-5);ctx.lineTo(10,5);ctx.lineTo(5,10);ctx.lineTo(-5,10);ctx.lineTo(-10,5);ctx.closePath();ctx.stroke();ctx.fillStyle=coreColor;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,-2);ctx.lineTo(4,7);ctx.lineTo(-4,7);ctx.lineTo(-6,-2);ctx.closePath();ctx.fill();ctx.fillStyle='#fff2d6';ctx.beginPath();ctx.arc(0,0,2.4,0,Math.PI*2);ctx.fill();
@@ -3507,7 +3507,8 @@ const game = {
   },
 
   triggerLevelUp() {
-    this.state = 'LEVEL_UP';
+    // In multiplayer the upgrade cards are a local overlay, not a game pause.
+    if (!window.nsMultiplayerActive) this.state = 'LEVEL_UP';
     Sound.playLevelUp();
 
     const container = document.getElementById('cards-container');
@@ -3528,7 +3529,7 @@ const game = {
         this.powerUpsCollected++;
         this.recalculateDifficulty();
         document.getElementById('level-screen').classList.add('hidden');
-        this.state = 'PLAYING';
+        if (!window.nsMultiplayerActive) this.state = 'PLAYING';
       };
       container.appendChild(card);
     });
@@ -3868,7 +3869,7 @@ const game = {
     if (!this.lastTime) this.lastTime = timestamp;
     const realDt = Math.min(0.1, (timestamp - this.lastTime) / 1000);
     this.lastTime = timestamp;
-    const dt = realDt * (this.bombAiming ? 0.12 : 1);
+    const dt = realDt * (this.bombAiming && !window.nsMultiplayerActive ? 0.12 : 1);
 
     if (this.state === 'PLAYING') {
       this.arenaRotationTimer+=realDt;
@@ -4126,20 +4127,18 @@ window.onload = () => game.init();
 (function multiplayerLobby(){
  const $=id=>document.getElementById(id);
  const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
- let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0,lastLocalSample=null;
+ let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0;
  const remoteEnemies=new Map();
- const remote={x:0,y:0,targetX:0,targetY:0,vx:0,vy:0,color:'#ff69c9',angle:0,lastSeen:0,visible:false,initialized:false,loadout:{},coreColor:'#ff0055',samples:[]};
- const remoteShots=new Map();const remoteShotHits=new Set();const remoteAttackTrails=[];const remoteBombs=new Map();const seenBombs=new Set();const remoteOrbiters=[];const remoteOrbiterHitAt=new Map();
- // Host confirms each monster death once; each pilot then rolls their own local drops.
- if(!Enemy.prototype.__nsMpWrapped){const originalTakeDamage=Enemy.prototype.takeDamage;Enemy.prototype.takeDamage=function(amount){const killed=originalTakeDamage.call(this,amount);if(killed&&window.nsMultiplayerActive&&window.nsMultiplayerIsHost&&window.nsMultiplayerSend){if(!this.__nsMpId)this.__nsMpId='E'+(nextEnemyId++);window.nsMultiplayerSend({type:'ns-overdrive-enemy-killed',id:this.__nsMpId,x:this.x,y:this.y,enemyType:this.type,xpValue:this.xpValue||5});}return killed;};Enemy.prototype.__nsMpWrapped=true;}
+ const remote={x:0,y:0,targetX:0,targetY:0,color:'#ff69c9',angle:0,lastSeen:0,visible:false,loadout:{},coreColor:'#ff0055'};
+ const remoteShots=new Map();const remoteShotPositions=new Map();const remoteShotHits=new Set();const remoteBombs=new Map();const seenBombs=new Set();const remoteOrbiters=[];const remoteOrbiterHitAt=new Map();
  window.nsMultiplayerActive=false;
  window.nsMultiplayerSend=(payload)=>{try{if(connection&&connection.open)connection.send(payload);}catch(_){}};
  const setStatus=(message,color='#7df5ff')=>{status.textContent=message;status.style.color=color;};
- function clean(){window.__nsMpGuestKills=new Set();try{if(connection){connection.close();connection=null;}}catch(_){}try{if(peer){peer.destroy();peer=null;}}catch(_){}roomId='';connectedReady=false;window.nsMultiplayerActive=false;window.nsMultiplayerIsHost=false;remoteEnemies.clear();remoteShots.clear();remote.samples.length=0;remote.initialized=false;remote.visible=false;startBtn.classList.add('hidden');roomWrap.classList.add('hidden');setStatus('NOT CONNECTED');help.textContent='Both players need to open the hosted game website. A room code connects the browsers.';matchNote.textContent='Connect both pilots, then launch the shared arena. The host controls the shared monster swarm.';}
+ function clean(){try{if(connection){connection.close();connection=null;}}catch(_){}try{if(peer){peer.destroy();peer=null;}}catch(_){}roomId='';connectedReady=false;window.nsMultiplayerActive=false;window.nsMultiplayerIsHost=false;remoteEnemies.clear();remoteShots.clear();remoteShotPositions.clear();remoteShotHits.clear();startBtn.classList.add('hidden');roomWrap.classList.add('hidden');setStatus('NOT CONNECTED');help.textContent='Both players need to open the hosted game website. A room code connects the browsers.';matchNote.textContent='Connect both pilots, then launch the shared arena. The host controls the shared monster swarm.';}
  function beginSharedMatch(arenaIndex){
   if(!connection||!connection.open)return;
   if(window.nsMultiplayerActive&&window.game?.state==='PLAYING')return;
-  window.nsMultiplayerActive=true;window.nsMultiplayerIsHost=isHost;window.__nsMpGuestKills=new Set();
+  window.nsMultiplayerActive=true;window.nsMultiplayerIsHost=isHost;
   if(window.game){window.game.gameMode='normal';if(Number.isInteger(arenaIndex)){window.game.arenaIndexByMode.normal=arenaIndex;window.game.arenaManualSelection.normal=true;}window.game.startGame('hard');window.player.x=isHost?-60:60;window.player.y=0;}
   $('multiplayer-screen').classList.add('hidden');
   setStatus('✓ SHARED ARENA ACTIVE','#8cffb0');
@@ -4158,16 +4157,8 @@ window.onload = () => game.init();
    }else if(data.type==='ns-overdrive-start-request'&&isHost){
     const arenaIndex=window.game?.arenaIndexByMode?.normal||0;connection.send({type:'ns-overdrive-start',arenaIndex});beginSharedMatch(arenaIndex);
    }else if(data.type==='ns-overdrive-position'&&Number.isFinite(data.x)&&Number.isFinite(data.y)){
-    const receivedAt=performance.now();remote.targetX=data.x;remote.targetY=data.y;const previous=remote.samples.length?remote.samples[remote.samples.length-1]:null;const elapsed=previous?Math.max(.008,(receivedAt-previous.t)/1000):0;const measuredVx=previous?(data.x-previous.x)/elapsed:0,measuredVy=previous?(data.y-previous.y)/elapsed:0;remote.vx=Math.max(-850,Math.min(850,measuredVx));remote.vy=Math.max(-850,Math.min(850,measuredVy));if(!remote.initialized){remote.x=data.x;remote.y=data.y;remote.initialized=true;}remote.color=typeof data.color==='string'&&/^#[0-9a-f]{6}$/i.test(data.color)?data.color:'#ff69c9';remote.angle=Number.isFinite(data.angle)?data.angle:remote.angle;if(data.loadout&&typeof data.loadout==='object'){const cleanLoadout={};for(const [k,v] of Object.entries(data.loadout)){if(typeof v==='string'||typeof v==='number'||typeof v==='boolean')cleanLoadout[k]=v;}remote.loadout=cleanLoadout;}if(typeof data.coreColor==='string'&&/^#[0-9a-f]{6}$/i.test(data.coreColor))remote.coreColor=data.coreColor;remote.samples.push({x:data.x,y:data.y,vx:remote.vx,vy:remote.vy,angle:remote.angle,t:receivedAt});if(remote.samples.length>24)remote.samples.shift();remoteOrbiters.length=0;if(Array.isArray(data.orbiters)){for(const orb of data.orbiters.slice(0,12)){if(orb&&Number.isFinite(orb.x)&&Number.isFinite(orb.y)){remoteOrbiters.push({x:orb.x,y:orb.y,color:orb.color||'#ffe600',size:orb.size||6});if(isHost&&window.game){const idx=remoteOrbiters.length-1,last=remoteOrbiterHitAt.get(idx)||0;if(performance.now()-last>=250){for(let j=window.game.enemies.length-1;j>=0;j--){const e=window.game.enemies[j];if(Math.hypot(orb.x-e.x,orb.y-e.y)<(orb.size||6)+e.radius){remoteOrbiterHitAt.set(idx,performance.now());const killed=e.takeDamage(Number.isFinite(orb.damage)?orb.damage:12);if(killed){if(e===window.game.activeBoss){window.game.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}window.game.enemies.splice(j,1);}break;}}}}}}}remote.lastSeen=receivedAt;remote.visible=true;if(Array.isArray(data.shots)){for(const shot of data.shots.slice(0,100)){if(shot&&typeof shot.id==='string'&&Number.isFinite(shot.x)&&Number.isFinite(shot.y)){const prior=remoteShots.get(shot.id);const shotVx=Number.isFinite(shot.vx)?shot.vx:(prior?.vx||0),shotVy=Number.isFinite(shot.vy)?shot.vy:(prior?.vy||0),shotColor=typeof shot.color==='string'&&/^#[0-9a-f]{6}$/i.test(shot.color)?shot.color:'#00f3ff';remoteShots.set(shot.id,{x:shot.x,y:shot.y,vx:shotVx,vy:shotVy,color:shotColor,radius:Number.isFinite(shot.radius)?shot.radius:5,damage:Number.isFinite(shot.damage)?shot.damage:12,life:receivedAt,lastSeen:receivedAt});if(isHost&&!remoteShotHits.has(shot.id)&&window.game){for(let j=window.game.enemies.length-1;j>=0;j--){const e=window.game.enemies[j];if(Math.hypot(shot.x-e.x,shot.y-e.y)<(shot.radius||5)+e.radius){remoteShotHits.add(shot.id);const killed=e.takeDamage(Number.isFinite(shot.damage)?shot.damage:12);for(let k=0;k<3;k++)window.game.particles.push(new Particle(shot.x,shot.y,shot.color||'#00f3ff',2,70,.25));if(killed){if(e===window.game.activeBoss){window.game.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}window.game.enemies.splice(j,1);}break;}}}}}}
+    remote.targetX=data.x;remote.targetY=data.y;remote.color=typeof data.color==='string'&&/^#[0-9a-f]{6}$/i.test(data.color)?data.color:'#ff69c9';remote.angle=Number.isFinite(data.angle)?data.angle:remote.angle;if(data.loadout&&typeof data.loadout==='object')remote.loadout=data.loadout;remoteOrbiters.length=0;if(Array.isArray(data.orbiters)){for(const orb of data.orbiters.slice(0,12)){if(orb&&Number.isFinite(orb.x)&&Number.isFinite(orb.y)){remoteOrbiters.push({x:orb.x,y:orb.y,color:orb.color||'#ffe600',size:orb.size||6});if(isHost&&window.game){const idx=remoteOrbiters.length-1,last=remoteOrbiterHitAt.get(idx)||0;if(performance.now()-last>=250){for(let j=window.game.enemies.length-1;j>=0;j--){const e=window.game.enemies[j];if(Math.hypot(orb.x-e.x,orb.y-e.y)<(orb.size||6)+e.radius){remoteOrbiterHitAt.set(idx,performance.now());const killed=e.takeDamage(Number.isFinite(orb.damage)?orb.damage:12);if(killed){if(e===window.game.activeBoss){window.game.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}window.game.enemies.splice(j,1);}break;}}}}}}}if(typeof data.coreColor==='string'&&/^#[0-9a-f]{6}$/i.test(data.coreColor))remote.coreColor=data.coreColor;remote.lastSeen=performance.now();remote.visible=true;remoteShots.clear();if(Array.isArray(data.shots)){for(const shot of data.shots.slice(0,100)){if(shot&&typeof shot.id==='string'&&Number.isFinite(shot.x)&&Number.isFinite(shot.y)){remoteShots.set(shot.id,{x:shot.x,y:shot.y,color:typeof shot.color==='string'&&/^#[0-9a-f]{6}$/i.test(shot.color)?shot.color:'#00f3ff',radius:Number.isFinite(shot.radius)?shot.radius:5,life:performance.now()});if(isHost&&!remoteShotHits.has(shot.id)&&window.game){const prev=remoteShotPositions.get(shot.id)||{x:shot.x,y:shot.y};const sx=shot.x-prev.x,sy=shot.y-prev.y,seg2=sx*sx+sy*sy;for(let j=window.game.enemies.length-1;j>=0;j--){const e=window.game.enemies[j];const t=seg2>0?Math.max(0,Math.min(1,((e.x-prev.x)*sx+(e.y-prev.y)*sy)/seg2)):0;const closestX=prev.x+sx*t,closestY=prev.y+sy*t;if(Math.hypot(closestX-e.x,closestY-e.y)<(shot.radius||5)+e.radius){remoteShotHits.add(shot.id);const killed=e.takeDamage(Number.isFinite(shot.damage)?shot.damage:12);for(let k=0;k<3;k++)window.game.particles.push(new Particle(closestX,closestY,shot.color||'#00f3ff',2,70,.25));if(killed){if(e===window.game.activeBoss){window.game.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}window.game.enemies.splice(j,1);}break;}}}remoteShotPositions.set(shot.id,{x:shot.x,y:shot.y});}}}
     if(Array.isArray(data.bombs)&&window.game){for(const bomb of data.bombs){if(!bomb||typeof bomb.id!=='string'||![bomb.startX,bomb.startY,bomb.endX,bomb.endY].every(Number.isFinite))continue;const exists=window.game.thrownBombs.some(b=>b.id===bomb.id);if(isHost){if(seenBombs.has(bomb.id)||exists)continue;seenBombs.add(bomb.id);}else if(exists)continue;const b={id:bomb.id,x:bomb.x,y:bomb.y,t:bomb.t||0,duration:.72,trajectory:bomb.trajectory==='curve'?'curve':'straight',startX:bomb.startX,startY:bomb.startY,endX:bomb.endX,endY:bomb.endY,__nsRemote:true};window.game.thrownBombs.push(b);}}
-   }else if(data.type==='ns-overdrive-enemy-killed'&&!isHost&&window.game){
-    if(typeof data.id==='string'&&!window.__nsMpGuestKills)window.__nsMpGuestKills=new Set();
-    if(typeof data.id==='string'&&!window.__nsMpGuestKills.has(data.id)){window.__nsMpGuestKills.add(data.id);const x=Number.isFinite(data.x)?data.x:0,y=Number.isFinite(data.y)?data.y:0,xp=Math.max(1,Number(data.xpValue)||5),type=String(data.enemyType||'chaser');
-     // A separate local XP pickup and independently rolled local bonus drops keep both pilots engaged.
-     window.game.gems.push(new Gem(x+(Math.random()-.5)*34,y+(Math.random()-.5)*34,xp));
-     const coinChance=type==='chaser'?.10:Math.min(.65,.12+xp*.0025);if(Math.random()<coinChance)window.game.coinsOnGround.push(new Coin(x+(Math.random()-.5)*45,y+(Math.random()-.5)*45,type==='boss'||type==='broodmother'?10:Math.max(1,Math.ceil(xp/12))));
-     const goldChance=type==='chaser'?.02:Math.min(.18,.02+xp*.0018);if(Math.random()<goldChance){window.game.intergalacticGold+=1;GameStore.set('ns_intergalactic_gold',String(window.game.intergalacticGold));window.game.showToast('✧ INTERGALACTIC GOLD FOUND! ✧');window.game.updateGoldDisplays();}
-    }
    }else if(data.type==='ns-overdrive-bomb-exploded'&&!isHost&&window.game){const x=data.x,y=data.y;if(Number.isFinite(x)&&Number.isFinite(y)){const d=Math.hypot(window.player.x-x,window.player.y-y);if(d<205+window.player.radius)window.player.takeDamage(115*(1-.35*Math.min(1,d/205)));for(let k=0;k<42;k++){const a=Math.random()*Math.PI*2,sp=55+Math.random()*330;window.game.particles.push(new Particle(x+Math.cos(a)*8,y+Math.sin(a)*8,k%3?'#ffb52c':'#ff5a9c',3+Math.random()*5,sp,.65));}window.game.screenShake=Math.max(window.game.screenShake,18);Sound.playBoom(.8);}
    }else if(data.type==='ns-overdrive-enemies'&&!isHost&&Array.isArray(data.enemies)&&window.game){
     const incoming=new Set();
@@ -4175,12 +4166,12 @@ window.onload = () => game.init();
      if(!snap||typeof snap.id!=='string'||!Number.isFinite(snap.x)||!Number.isFinite(snap.y))continue;
      incoming.add(snap.id);let e=remoteEnemies.get(snap.id);
      if(!e){e=new Enemy(snap.x,snap.y,snap.type||'chaser');e.__nsRemote=true;e.__nsTargetX=snap.x;e.__nsTargetY=snap.y;e.__nsHasSnapshot=true;remoteEnemies.set(snap.id,e);window.game.enemies.push(e);}
-     e.__nsTargetX=snap.x;e.__nsTargetY=snap.y;if(!e.__nsHasSnapshot){e.x=snap.x;e.y=snap.y;e.__nsHasSnapshot=true;}if(!e.__nsSamples)e.__nsSamples=[];e.__nsSamples.push({x:snap.x,y:snap.y,t:performance.now()});if(e.__nsSamples.length>12)e.__nsSamples.shift();e.hp=snap.hp;e.maxHp=snap.maxHp;e.radius=snap.radius;e.speed=snap.speed;e.damage=snap.damage;e.shootTimer=snap.shootTimer||0;
+     e.__nsTargetX=snap.x;e.__nsTargetY=snap.y;if(!e.__nsHasSnapshot){e.x=snap.x;e.y=snap.y;e.__nsHasSnapshot=true;}e.hp=snap.hp;e.maxHp=snap.maxHp;e.radius=snap.radius;e.speed=snap.speed;e.damage=snap.damage;e.shootTimer=snap.shootTimer||0;
      if(Number.isFinite(snap.wobble))e.wobble=snap.wobble;if(Number.isFinite(snap.chargeTimer))e.chargeTimer=snap.chargeTimer;if(Number.isFinite(snap.charging))e.charging=snap.charging;if(Number.isFinite(snap.chargeAngle))e.chargeAngle=snap.chargeAngle;
      if(Number.isFinite(snap.minionTimer))e.minionTimer=snap.minionTimer;if(Number.isFinite(snap.broodAttackTimer))e.broodAttackTimer=snap.broodAttackTimer;if(Number.isFinite(snap.broodAttackIndex))e.broodAttackIndex=snap.broodAttackIndex;
      e.isBroodMinion=!!snap.isBroodMinion;e.targetBurger=!!snap.targetBurger;e.aggroTimer=snap.aggroTimer||0;
     }
-    for(const [id,e] of remoteEnemies){if(!incoming.has(id)){e.__nsMissingSnapshots=(e.__nsMissingSnapshots||0)+1;if(e.__nsMissingSnapshots>=8){const i=window.game.enemies.indexOf(e);if(i>=0)window.game.enemies.splice(i,1);remoteEnemies.delete(id);}}else e.__nsMissingSnapshots=0;}
+    for(const [id,e] of remoteEnemies){if(!incoming.has(id)){e.__nsMissingSnapshots=(e.__nsMissingSnapshots||0)+1;if(e.__nsMissingSnapshots>=8){const i=window.game.enemies.indexOf(e);if(i>=0)window.game.enemies.splice(i,1);if(!e.__nsRewardGranted){e.__nsRewardGranted=true;window.game.gems.push(new Gem(e.x,e.y,Number.isFinite(e.xpValue)?e.xpValue:8));}remoteEnemies.delete(id);}}else e.__nsMissingSnapshots=0;}
    }
   });
   conn.on('close',()=>{connection=null;connectedReady=false;remote.visible=false;window.nsMultiplayerActive=false;startBtn.classList.add('hidden');setStatus('CONNECTION CLOSED','#ff9b9b');help.textContent='The other player disconnected. You can create or join another room.';});
@@ -4198,45 +4189,35 @@ window.onload = () => game.init();
  $('mp-disconnect').addEventListener('click',clean);
  window.nsMultiplayerTick=function(dt){
   if(window.nsMultiplayerActive&&connection&&connection.open&&window.game&&window.game.state==='PLAYING'){
-   sendTimer+=dt;if(sendTimer>=.033){sendTimer=0;try{const packetNow=performance.now(),prev=lastLocalSample,elapsed=prev?Math.max(.008,(packetNow-prev.t)/1000):0,localVx=prev?Math.max(-850,Math.min(850,(window.player.x-prev.x)/elapsed)):0,localVy=prev?Math.max(-850,Math.min(850,(window.player.y-prev.y)/elapsed)):0;lastLocalSample={x:window.player.x,y:window.player.y,t:packetNow};const localLoadout=safeJSON('ns_equipped_cosmetics',{})||{};connection.send({type:'ns-overdrive-position',sentAt:packetNow,sequence:packetNow|0,x:window.player.x,y:window.player.y,vx:localVx,vy:localVy,color:window.player.cosmeticColor||'#00f3ff',angle:Math.atan2(getAimPoint().y-window.player.y,getAimPoint().x-window.player.x),loadout:localLoadout,coreColor:GameStore.get('ns_equipped_core')||'#ff0055',shipVisual:{skin:localLoadout.skin||'default',color:window.player.cosmeticColor||'#00f3ff',core:localLoadout.core||'ember',hat:localLoadout.hat||'',aura:localLoadout.aura||'',badge:localLoadout.badge||''},shots:window.game.bullets.filter(b=>!b.isEnemy).slice(0,100).map(b=>{if(!b.__nsMpShotId)b.__nsMpShotId='S'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);return{id:b.__nsMpShotId,x:b.x,y:b.y,vx:b.vx,vy:b.vy,color:b.color,radius:b.radius,damage:b.damage,travelled:b.travelled,range:b.range,pierce:b.pierce};}),bombs:window.game.thrownBombs.map(b=>({id:b.id,x:b.x,y:b.y,t:b.t,trajectory:b.trajectory,startX:b.startX,startY:b.startY,endX:b.endX,endY:b.endY})),orbiters:window.player.orbiters.map(o=>({x:o.x,y:o.y,color:o.color,size:o.size,damage:window.player.damage*.9}))});}catch(_){} }
+   sendTimer+=dt;if(sendTimer>=.05){sendTimer=0;try{connection.send({type:'ns-overdrive-position',x:window.player.x,y:window.player.y,color:window.player.cosmeticColor||'#00f3ff',angle:Math.atan2(getAimPoint().y-window.player.y,getAimPoint().x-window.player.x),loadout:safeJSON('ns_equipped_cosmetics',{}),coreColor:GameStore.get('ns_equipped_core')||'#ff0055',shots:window.game.bullets.filter(b=>!b.isEnemy).slice(0,100).map(b=>{if(!b.__nsMpShotId)b.__nsMpShotId='S'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);return{id:b.__nsMpShotId,x:b.x,y:b.y,color:b.color,radius:b.radius,damage:b.damage};}),bombs:window.game.thrownBombs.map(b=>({id:b.id,x:b.x,y:b.y,t:b.t,trajectory:b.trajectory,startX:b.startX,startY:b.startY,endX:b.endX,endY:b.endY})),orbiters:window.player.orbiters.map(o=>({x:o.x,y:o.y,color:o.color,size:o.size,damage:window.player.damage*.9}))});}catch(_){} }
    // The room host is authoritative for enemy spawns, positions, health and removals.
-   if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.033){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
+   if(isHost){enemySendTimer+=dt;if(enemySendTimer>=.05){enemySendTimer=0;const enemies=window.game.enemies.map(e=>{if(!e.__nsMpId)e.__nsMpId='E'+(nextEnemyId++);return{id:e.__nsMpId,type:e.type,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,radius:e.radius,speed:e.speed,damage:e.damage,shootTimer:e.shootTimer,wobble:e.wobble,chargeTimer:e.chargeTimer,charging:e.charging,chargeAngle:e.chargeAngle,minionTimer:e.minionTimer,broodAttackTimer:e.broodAttackTimer,broodAttackIndex:e.broodAttackIndex,isBroodMinion:e.isBroodMinion,targetBurger:e.targetBurger,aggroTimer:e.aggroTimer};});try{connection.send({type:'ns-overdrive-enemies',enemies});}catch(_){}}}
   }
   if(window.nsMultiplayerActive&&!window.nsMultiplayerIsHost&&window.game){
-   // Render monsters 150ms behind the host's authoritative stream, interpolating snapshots.
-   const renderAt=performance.now()-190;
-   for(const e of remoteEnemies.values()){const samples=e.__nsSamples||[];while(samples.length>2&&samples[1].t<renderAt-160)samples.shift();const a=samples[0],b=samples[1];if(a&&b&&b.t>a.t){const f=Math.max(0,Math.min(1,(renderAt-a.t)/(b.t-a.t)));e.x=a.x+(b.x-a.x)*f;e.y=a.y+(b.y-a.y)*f;}else if(a){e.x=a.x;e.y=a.y;}}
+   // Smooth authoritative monster snapshots instead of snapping them every packet.
+   const blend=1-Math.exp(-Math.max(0,dt)*14);
+   for(const e of remoteEnemies.values()){if(Number.isFinite(e.__nsTargetX)&&Number.isFinite(e.__nsTargetY)){e.x+=(e.__nsTargetX-e.x)*blend;e.y+=(e.__nsTargetY-e.y)*blend;}}
   }
-  const now=performance.now();
-  if(remote.visible){
-   // Render the remote pilot from a short interpolation buffer, not by chasing each packet.
-   const samples=remote.samples;const renderAt=now-180;
-   while(samples.length>3&&samples[1].t<renderAt-100)samples.shift();
-   let a=samples[0],b=samples[1];
-   if(a&&b&&b.t>a.t){const span=(b.t-a.t)/1000,u=Math.max(0,Math.min(1,(renderAt-a.t)/(b.t-a.t))),u2=u*u,u3=u2*u;const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;remote.x=h00*a.x+h10*span*(a.vx||0)+h01*b.x+h11*span*(b.vx||0);remote.y=h00*a.y+h10*span*(a.vy||0)+h01*b.y+h11*span*(b.vy||0);const da=Math.atan2(Math.sin(b.angle-a.angle),Math.cos(b.angle-a.angle));remote.angle=a.angle+da*u;}
-   else if(a){const ahead=Math.max(0,Math.min(.12,(renderAt-a.t)/1000));remote.x=a.x+(a.vx||0)*ahead;remote.y=a.y+(a.vy||0)*ahead;remote.angle=a.angle;}
-   if(now-remote.lastSeen>2500)remote.visible=false;
-  }
-  // Remote shots keep their identity between packets and advance using their transmitted velocity.
-  for(const [id,shot] of remoteShots){const age=Math.min(.18,Math.max(0,(now-shot.lastSeen)/1000));shot.renderX=shot.x+shot.vx*age;shot.renderY=shot.y+shot.vy*age;if(now-shot.lastSeen>650)remoteShots.delete(id);}
+  if(remote.visible){remote.x+=(remote.targetX-remote.x)*Math.min(1,dt*15);remote.y+=(remote.targetY-remote.y)*Math.min(1,dt*15);if(performance.now()-remote.lastSeen>2500)remote.visible=false;}
  };
  window.nsDrawRemotePilot=function(ctx,camX,camY){
   if(!window.nsMultiplayerActive)return;
-  // Reuse the exact Player.draw renderer for both pilots; only position/loadout differ.
+  // Render the other pilot using the same selected hull family and cosmetic accents.
   if(remote.visible){
-   const proxy=Object.create(player);proxy.x=remote.x;proxy.y=remote.y;proxy.vx=remote.vx||0;proxy.vy=remote.vy||0;proxy.cosmeticColor=remote.color||'#00f3ff';proxy.isInvulnerable=false;proxy.shieldTimer=0;proxy.ghostTrails=[];proxy.orbiters=[];proxy.radius=player.radius;
-   const remoteLoadout=remote.loadout||{};Player.prototype.draw.call(proxy,ctx,camX,camY,{angle:remote.angle,loadout:remoteLoadout,coreColor:remote.coreColor||'#ff0055'});
-   const x=remote.x-camX,y=remote.y-camY;ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=remote.color||'#00f3ff';ctx.shadowColor=remote.color||'#00f3ff';ctx.shadowBlur=9;ctx.fillText('OTHER PILOT',x,y-30);ctx.restore();
+   const x=remote.x-camX,y=remote.y-camY,c=remote.color,l=remote.loadout||{},skin=l.skin||'default';
+   ctx.save();ctx.translate(x,y);ctx.rotate(remote.angle||0);ctx.shadowColor=c;ctx.shadowBlur=18;if(l.aura==='flame'||l.aura==='ghost'||l.aura==='holo'){ctx.save();ctx.globalAlpha=.75;ctx.strokeStyle=l.aura==='flame'?'#ff8b45':l.aura==='ghost'?'#b8caff':'#8efaff';ctx.shadowColor=ctx.strokeStyle;ctx.lineWidth=2;if(l.aura==='ghost'){ctx.setLineDash([3,5]);ctx.ellipse(0,0,27,19,performance.now()/1800,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}else if(l.aura==='holo'){ctx.rotate(performance.now()/1400);ctx.strokeRect(-19,-19,38,38);ctx.strokeRect(-14,-14,28,28);}else{for(let q=0;q<5;q++){const a=q*Math.PI*2/5+performance.now()/900;ctx.beginPath();ctx.moveTo(Math.cos(a)*17,Math.sin(a)*12);ctx.quadraticCurveTo(Math.cos(a)*31,Math.sin(a)*27,Math.cos(a+.22)*20,Math.sin(a+.22)*12);ctx.stroke();}}ctx.restore();}ctx.fillStyle=({toxic:'#132719',rose:'#281329',gold:'#292313',violet:'#1d1530',ice:'#102630'})[l.color]||'#0f1423';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();
+   if(skin==='skin-leviathan'){ctx.moveTo(22,0);ctx.quadraticCurveTo(7,-6,-5,-2);ctx.lineTo(-15,-21);ctx.quadraticCurveTo(-23,-24,-19,-9);ctx.lineTo(-9,0);ctx.lineTo(-19,9);ctx.quadraticCurveTo(-23,24,-15,21);ctx.lineTo(-5,2);ctx.quadraticCurveTo(7,6,22,0);}
+   else if(skin==='skin-titan'){ctx.moveTo(17,0);ctx.lineTo(10,-14);ctx.lineTo(-5,-15);ctx.lineTo(-15,-21);ctx.lineTo(-18,-10);ctx.lineTo(-13,0);ctx.lineTo(-18,10);ctx.lineTo(-15,21);ctx.lineTo(-5,15);ctx.lineTo(10,14);}
+   else if(skin==='skin-mantis'){ctx.moveTo(22,0);ctx.lineTo(2,-5);ctx.lineTo(-8,-24);ctx.lineTo(-5,-8);ctx.lineTo(-19,-16);ctx.lineTo(-10,-3);ctx.lineTo(-16,0);ctx.lineTo(-10,3);ctx.lineTo(-19,16);ctx.lineTo(-5,8);ctx.lineTo(-8,24);ctx.lineTo(2,5);}
+   else if(skin==='skin-phantom'){ctx.moveTo(0,-21);ctx.lineTo(9,-9);ctx.lineTo(22,-4);ctx.lineTo(12,5);ctx.lineTo(8,21);ctx.lineTo(0,12);ctx.lineTo(-8,21);ctx.lineTo(-12,5);ctx.lineTo(-22,-4);ctx.lineTo(-9,-9);}
+   else{ctx.moveTo(16,0);ctx.lineTo(-12,-11);ctx.lineTo(-6,0);ctx.lineTo(-12,11);}
+   ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=10;ctx.strokeStyle=c;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-8,0);ctx.stroke();ctx.fillStyle=remote.coreColor||'#ff0055';ctx.shadowColor=remote.coreColor||'#ff0055';ctx.shadowBlur=15;const core=l.core||'ember';if(core==='mint'){ctx.strokeStyle='#d4fff0';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(-3,0,10,5,performance.now()/500,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(-3,0,7,0,Math.PI*2);ctx.stroke();}else if(core==='star'){ctx.save();ctx.translate(-3,0);ctx.rotate(performance.now()/500);ctx.beginPath();for(let q=0;q<8;q++){const a=q*Math.PI/4,r=q%2?5:10;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();ctx.restore();}else{ctx.beginPath();ctx.arc(-3,0,6,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff2d6';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(-3,0,2,0,Math.PI*2);ctx.stroke();}
+   const hat=l.hat;if(hat){ctx.fillStyle=hat==='royalhat'||hat==='tinycrown'?'#ffd34e':hat==='wizardhat'?'#8c65ff':'#ff4fd8';ctx.shadowBlur=8;if(hat==='halo'){ctx.strokeStyle='#ffe88a';ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(0,-17,9,3,0,0,Math.PI*2);ctx.stroke();}else if(hat==='antenna'){ctx.strokeStyle='#8efaff';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(0,-19);ctx.stroke();ctx.beginPath();ctx.arc(0,-21,3,0,Math.PI*2);ctx.fill();}else if(hat==='wizardhat'){ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(0,-22);ctx.lineTo(7,-8);ctx.closePath();ctx.fill();}else{ctx.fillRect(-7,-14,14,5);}}
+   ctx.restore();ctx.save();ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=9;ctx.fillText('OTHER PILOT',x,y-30);ctx.restore();
   }
+  // Remote auxiliary drones and shots are rendered from the other pilot's live snapshots.
   for(const orb of remoteOrbiters){ctx.save();ctx.fillStyle=orb.color;ctx.shadowColor=orb.color;ctx.shadowBlur=13;ctx.beginPath();ctx.arc(orb.x-camX,orb.y-camY,orb.size,0,Math.PI*2);ctx.fill();ctx.restore();}
-  for(const shot of remoteShots.values()){
-   const proxy=Object.create(Bullet.prototype);
-   proxy.x=Number.isFinite(shot.renderX)?shot.renderX:shot.x;
-   proxy.y=Number.isFinite(shot.renderY)?shot.renderY:shot.y;
-   proxy.vx=shot.vx;proxy.vy=shot.vy;proxy.color=shot.color;proxy.radius=shot.radius;
-   proxy.damage=shot.damage;proxy.isEnemy=false;proxy.range=shot.range||600;proxy.travelled=shot.travelled||0;proxy.pierce=shot.pierce||1;
-   Bullet.prototype.draw.call(proxy,ctx,camX,camY);
-  }
+  for(const shot of remoteShots.values()){ctx.save();ctx.fillStyle=shot.color;ctx.shadowColor=shot.color;ctx.shadowBlur=11;ctx.beginPath();ctx.arc(shot.x-camX,shot.y-camY,shot.radius,0,Math.PI*2);ctx.fill();ctx.restore();}
  };
  window.addEventListener('beforeunload',()=>{try{peer&&peer.destroy();}catch(_){}});
 })();;

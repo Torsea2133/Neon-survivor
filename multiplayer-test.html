@@ -900,6 +900,19 @@
     #start-screen .instructions { font-size: clamp(9px, 1.8vw, 12px); }
   }
 
+
+  /* Multiplayer HUD separation: keep HOME away from the top-center lives display. */
+  @media (orientation:landscape) and (pointer:coarse),
+         (orientation:landscape) and (hover:none) {
+    #game-home-btn {
+      left:50% !important; right:auto !important;
+      top:auto !important;
+      bottom:max(10px,env(safe-area-inset-bottom)) !important;
+      transform:translateX(-50%) !important;
+      z-index:70;
+    }
+    #game-home-btn:active { transform:translateX(-50%) scale(.96) !important; }
+  }
 </style>
 </head>
 <body>
@@ -4150,7 +4163,7 @@ window.onload = () => game.init();
 (function multiplayerLobby(){
  const $=id=>document.getElementById(id);
  const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
- const MP_BUILD='MP-2026.12.27.04';
+ const MP_BUILD='MP-2026.12.27.05';
  let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0,buildCompatible=false,buildMismatch=false;
  window.nsMpNextEnemyId=()=>nextEnemyId++;
  const remoteEnemies=new Map();
@@ -4160,7 +4173,7 @@ window.onload = () => game.init();
  let mpLives=3,mpDead=false,mpRespawnAt=0,remoteLives=3,remoteDead=false,matchEnded=false,lastLifePacket=0;
  let lifeHud=null;
  function ensureLifeHud(){if(lifeHud)return lifeHud;lifeHud=document.createElement('div');lifeHud.id='mp-life-hud';lifeHud.style.cssText='position:fixed;z-index:1200;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);padding:8px 14px;border:1px solid rgba(112,245,255,.55);border-radius:12px;background:rgba(4,10,24,.88);color:#eafaff;font:800 13px system-ui;letter-spacing:1px;text-align:center;pointer-events:none;display:none;box-shadow:0 0 18px rgba(0,220,255,.2);white-space:nowrap';document.body.appendChild(lifeHud);return lifeHud;}
- function renderLifeHud(){const h=ensureLifeHud();if(!window.nsMultiplayerActive){h.style.display='none';return;}h.style.display='block';const own='♥'.repeat(Math.max(0,mpLives))+'♡'.repeat(Math.max(0,3-mpLives));const other='♥'.repeat(Math.max(0,remoteLives))+'♡'.repeat(Math.max(0,3-remoteLives));h.innerHTML=`<span style="font-size:9px;opacity:.65;display:block;margin-bottom:3px">${MP_BUILD}</span>YOU ${own} &nbsp;·&nbsp; TEAMMATE ${other}`+(mpDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">SPECTATING · RESPAWNING IN ${Math.max(0,Math.ceil((mpRespawnAt-Date.now())/1000))}s</div>`:(remoteDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">TEAMMATE SPECTATING</div>`:''));}
+ function renderLifeHud(){const h=ensureLifeHud();if(!window.nsMultiplayerActive||matchEnded||!window.game||window.game.state!=='PLAYING'){h.style.display='none';return;}h.style.display='block';const own='♥'.repeat(Math.max(0,mpLives))+'♡'.repeat(Math.max(0,3-mpLives));const other='♥'.repeat(Math.max(0,remoteLives))+'♡'.repeat(Math.max(0,3-remoteLives));h.innerHTML=`<span style="font-size:9px;opacity:.65;display:block;margin-bottom:3px">${MP_BUILD}</span>YOU ${own} &nbsp;·&nbsp; TEAMMATE ${other}`+(mpDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">SPECTATING · RESPAWNING IN ${Math.max(0,Math.ceil((mpRespawnAt-Date.now())/1000))}s</div>`:(remoteDead?`<div style="font-size:12px;color:#ffcf70;margin-top:4px">TEAMMATE SPECTATING</div>`:''));}
  function finishSharedMatch(){if(matchEnded)return;matchEnded=true;window.nsMpMatchEnding=true;try{connection&&connection.open&&connection.send({type:'ns-overdrive-match-over'});}catch(_){}if(window.game&&window.game.state!=='GAME_OVER')window.game.gameOver();renderLifeHud();}
  window.nsMpDead=false;
  window.nsMpHandleDeath=function(){

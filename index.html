@@ -901,17 +901,22 @@
   }
 
 
-  /* Multiplayer HUD separation: keep HOME away from the top-center lives display. */
+  /* Multiplayer HOME placement: park it on the far-left side, beside the UI lever,
+     clear of the HUD text, lives display, and bottom action buttons. */
   @media (orientation:landscape) and (pointer:coarse),
          (orientation:landscape) and (hover:none) {
     #game-home-btn {
-      left:50% !important; right:auto !important;
-      top:auto !important;
-      bottom:max(10px,env(safe-area-inset-bottom)) !important;
-      transform:translateX(-50%) !important;
+      left:max(42px,calc(env(safe-area-inset-left) + 42px)) !important;
+      right:auto !important;
+      top:50% !important;
+      bottom:auto !important;
+      transform:translateY(-50%) !important;
       z-index:70;
+      padding:8px 10px;
+      min-height:32px;
+      font-size:9px;
     }
-    #game-home-btn:active { transform:translateX(-50%) scale(.96) !important; }
+    #game-home-btn:active { transform:translateY(-50%) scale(.96) !important; }
   }
 </style>
 </head>
@@ -4163,7 +4168,7 @@ window.onload = () => game.init();
 (function multiplayerLobby(){
  const $=id=>document.getElementById(id);
  const status=$('mp-status'),roomWrap=$('mp-room-wrap'),roomCode=$('mp-room-code'),joinInput=$('mp-join-code'),help=$('mp-help'),startBtn=$('mp-start-match'),matchNote=$('mp-match-note');
- const MP_BUILD='MP-2026.12.27.05';
+ const MP_BUILD='MP-2026.12.27.06';
  let peer=null,connection=null,roomId='',sendTimer=0,enemySendTimer=0,connectedReady=false,isHost=false,nextEnemyId=1,lastEnemySnapshot=0,buildCompatible=false,buildMismatch=false;
  window.nsMpNextEnemyId=()=>nextEnemyId++;
  const remoteEnemies=new Map();

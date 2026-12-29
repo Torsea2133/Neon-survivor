@@ -657,6 +657,50 @@
   .mode-choice.future-mode{opacity:.42;border-style:dashed!important;min-height:78px}
   .mode-hint{color:#9eafd1;font-size:12px;line-height:1.5;margin:10px auto;max-width:560px}
   #burger-health-wrap{display:none;position:absolute;z-index:15;top:154px;left:50%;transform:translateX(-50%);width:min(340px,58vw);padding:7px 11px;border:1px solid #ffcf77aa;border-radius:13px;background:#1a1025dd;box-shadow:0 0 18px #ff9f2d44;text-align:center;pointer-events:none}
+  /* Optional compact side HUD: keeps mode health bars away from the pilot and central playfield. */
+  body.compact-mode-hud #burger-health-wrap,
+  body.compact-mode-hud #shape-hunter-hp {
+    position:fixed !important;
+    top:50% !important;
+    left:auto !important;
+    right:max(7px,env(safe-area-inset-right)) !important;
+    transform:translateY(-50%) !important;
+    width:clamp(94px,18vw,126px) !important;
+    max-width:calc(100vw - 18px) !important;
+    box-sizing:border-box !important;
+    padding:5px 6px !important;
+    border-radius:9px !important;
+    text-align:left !important;
+    z-index:18 !important;
+  }
+  body.compact-mode-hud #burger-health-label,
+  body.compact-mode-hud #shape-hunter-hp-label {
+    display:block !important;
+    margin:0 0 4px !important;
+    font-size:8px !important;
+    line-height:1.15 !important;
+    letter-spacing:.45px !important;
+    white-space:normal !important;
+    overflow-wrap:anywhere !important;
+  }
+  body.compact-mode-hud #shape-hunter-hp-value {
+    display:block;
+    margin-top:2px;
+    font-size:8px !important;
+    line-height:1.1 !important;
+  }
+  body.compact-mode-hud #burger-health-track,
+  body.compact-mode-hud #shape-hunter-hp-track {
+    height:6px !important;
+    margin-top:2px !important;
+  }
+  @media(max-width:600px) {
+    body.compact-mode-hud #burger-health-wrap,
+    body.compact-mode-hud #shape-hunter-hp {
+      width:clamp(88px,19vw,112px) !important;
+      right:max(5px,env(safe-area-inset-right)) !important;
+    }
+  }
   #burger-health-label{font-size:11px;font-weight:1000;letter-spacing:1.5px;color:#ffd47d;margin-bottom:5px}
   #burger-health-track{height:11px;border-radius:20px;background:#39212a;overflow:hidden;border:1px solid #9a5c50}
   #burger-health-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff4b57,#ffb52e,#ffe58b);transition:width .12s}
@@ -1251,6 +1295,8 @@
   <div class="settings-section-title">GAMEPLAY & DISPLAY</div>
   <div class="settings-row"><label for="fx-toggle">Visual effects</label><input id="fx-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="low-performance-toggle">Low-performance graphics (phones)</label><input id="low-performance-toggle" type="checkbox"></div>
+  <div class="settings-row"><label for="compact-mode-hud-toggle">Compact side HP bars</label><input id="compact-mode-hud-toggle" type="checkbox"></div>
+  <div class="settings-hint">Moves the Protect the Burger and SHAPESHIFT health bars into a smaller side panel on phones, keeping the centre of the arena clear. Off by default.</div>
   <div class="settings-hint">Reduces the Monster Book animation rate to make its moving illustrations lighter on less powerful phones. Gameplay and monster behaviour are unchanged. Off by default.</div>
   <div class="settings-row"><label for="shake-toggle">Screen shake</label><input id="shake-toggle" type="checkbox" checked></div>
   <div class="settings-row"><label for="autoaim-toggle">Auto-aim</label><input id="autoaim-toggle" type="checkbox" checked></div>
@@ -3409,13 +3455,14 @@ const game = {
     deviceSelect.addEventListener('change', () => { devicePrefs.mode = deviceSelect.value; saveDevicePreferences(); applyDevicePreferences(); });
     compactShopToggle.addEventListener('change', () => { devicePrefs.compactShop = compactShopToggle.checked; saveDevicePreferences(); applyDevicePreferences(); });
     applyDevicePreferences();
-    const gameplayDefaults={autoAim:true,autoShoot:true,sound:true,visualEffects:true,screenShake:true,lowPerformanceGraphics:false};
+    const gameplayDefaults={autoAim:true,autoShoot:true,sound:true,visualEffects:true,screenShake:true,lowPerformanceGraphics:false,compactModeHud:false};
     let gameplayPrefs=Object.assign({},gameplayDefaults);
     try{gameplayPrefs=Object.assign(gameplayPrefs,JSON.parse(localStorage.getItem('ns_gameplay_preferences')||'{}'));}catch(e){}
-    const prefControls={autoAim:'autoaim-toggle',autoShoot:'autoshoot-toggle',sound:'sound-toggle',visualEffects:'fx-toggle',screenShake:'shake-toggle',lowPerformanceGraphics:'low-performance-toggle'};
+    const prefControls={autoAim:'autoaim-toggle',autoShoot:'autoshoot-toggle',sound:'sound-toggle',visualEffects:'fx-toggle',screenShake:'shake-toggle',lowPerformanceGraphics:'low-performance-toggle',compactModeHud:'compact-mode-hud-toggle'};
     const applyGameplayPreferences=()=>{
       document.body.classList.toggle('auto-shoot-off',!gameplayPrefs.autoShoot);
       document.body.classList.toggle('effects-off',!gameplayPrefs.visualEffects);
+      document.body.classList.toggle('compact-mode-hud',!!gameplayPrefs.compactModeHud);
       Object.entries(prefControls).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.checked=gameplayPrefs[key]!==false;});
       if(!gameplayPrefs.screenShake)this.screenShake=0;
     };

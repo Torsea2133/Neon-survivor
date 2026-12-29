@@ -338,9 +338,11 @@
   #quiet-console-tab{flex:0 0 8px;width:8px;height:100%;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:#657080!important;cursor:pointer}
   #quiet-console-input{display:none;min-width:0;width:190px;height:27px;padding:4px 7px;border:1px solid #596575;border-radius:4px;background:#111720;color:#e5e9ef;font:13px ui-monospace,monospace;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
   #quiet-console-status{display:none;max-width:145px;padding-right:8px;color:#c5ccd6;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #quiet-console-collapse{display:none;flex:0 0 18px;width:18px;height:24px;padding:0!important;margin:0 2px 0 0!important;border:1px solid #596575!important;border-radius:4px!important;background:#303b4b!important;color:#e5e9ef!important;font:14px/1 ui-monospace,monospace!important;cursor:pointer;align-items:center;justify-content:center}
   #quiet-console.open{width:min(360px,88vw);height:42px;padding-right:5px;opacity:1}
   #quiet-console.open #quiet-console-input{display:block;flex:1}
   #quiet-console.open #quiet-console-status{display:block}
+  #quiet-console.open #quiet-console-collapse{display:flex}
   #quiet-console-input:focus{border-color:#9aa8bb}
   @media(max-width:600px){#quiet-console.open{width:min(330px,90vw)}#quiet-console-input{width:150px}}
 
@@ -1091,6 +1093,29 @@
 :is(#start-screen,#progress-screen,#mode-screen,#multiplayer-screen,#shapeshift-screen,#difficulty-screen,#editor-screen,#settings-screen,#gameover-screen) .progress-fill{background:linear-gradient(90deg,#c9761f,#ffd77a)!important}
 @media(prefers-reduced-motion:reduce){#start-btn{animation:none}}
 </style>
+
+<style id="ns-run-statistics-style">
+#gameover-screen{gap:12px;padding:22px 16px;overflow-y:auto;}
+#gameover-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(760px,94vw);margin:2px auto 0;}
+#gameover-actions .run-action{min-height:66px;border:1px solid rgba(255,215,122,.62);border-radius:13px;background:linear-gradient(145deg,rgba(30,38,66,.96),rgba(9,13,28,.98));color:#f5e8c8;font:900 clamp(12px,2vw,16px) Cinzel,Georgia,serif;letter-spacing:.09em;text-shadow:0 0 12px rgba(114,234,219,.28);box-shadow:inset 0 0 18px rgba(90,220,210,.08),0 8px 24px rgba(0,0,0,.3);cursor:pointer;padding:12px 8px;}
+#gameover-actions .run-action:first-child{border-color:rgba(114,234,219,.7)}
+#gameover-actions .run-action:nth-child(2){border-color:rgba(255,120,145,.7)}
+#gameover-actions .run-action:nth-child(3){border-color:rgba(255,215,122,.85)}
+#gameover-actions .run-action:active{transform:translateY(1px);filter:brightness(1.2)}
+#run-statistics-panel{width:min(780px,94vw);max-height:min(68vh,680px);overflow:auto;border:1px solid rgba(255,215,122,.55);border-radius:16px;background:linear-gradient(145deg,rgba(17,25,48,.98),rgba(5,9,21,.98));box-shadow:0 0 36px rgba(60,230,210,.12),inset 0 0 28px rgba(255,215,122,.05);padding:clamp(14px,3vw,24px);}
+#run-statistics-panel .run-stat-heading{font:900 clamp(19px,3vw,27px) Cinzel,Georgia,serif;color:#ffd77a;letter-spacing:.13em;text-align:center;margin:0 0 5px;text-shadow:0 0 14px rgba(255,215,122,.3)}
+#run-statistics-panel .run-stat-sub{color:#72eadb;text-align:center;font-size:11px;letter-spacing:.2em;margin-bottom:16px}
+#run-statistics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#run-statistics-grid .run-stat{border:1px solid rgba(114,234,219,.2);background:rgba(255,255,255,.035);border-radius:10px;padding:11px 8px;text-align:center;min-width:0}
+#run-statistics-grid b{display:block;color:#ffe08b;font:900 clamp(18px,3vw,25px) Cinzel,Georgia,serif;margin-bottom:4px;overflow-wrap:anywhere}
+#run-statistics-grid span{display:block;color:#b8c8ce;font:700 10px 'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase}
+#run-statistics-panel .run-stat-footer{margin:14px 0 0;color:#9eb5bb;text-align:center;font-size:10px;letter-spacing:.12em}
+#run-statistics-controls{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+#run-statistics-controls button{border:1px solid rgba(114,234,219,.55);border-radius:9px;padding:11px 18px;background:linear-gradient(135deg,#173b4a,#17233e);color:#e5fff9;font:900 12px Cinzel,Georgia,serif;letter-spacing:.1em;cursor:pointer}
+#run-statistics-controls #run-share-btn{border-color:rgba(255,215,122,.7);background:linear-gradient(135deg,#5a3c18,#29213b);color:#ffe7a4}
+@media(max-width:520px){#gameover-actions{gap:7px;width:96vw}#gameover-actions .run-action{min-height:58px;padding:8px 3px;letter-spacing:.03em}#run-statistics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#run-statistics-panel{max-height:70vh}}
+</style>
+
 </head>
 <body>
 
@@ -1280,7 +1305,7 @@
   <div id="cosmetic-catalog" class="catalog"></div>
   <div class="home-actions"><button id="editor-export">⬇ EXPORT SAVE</button><button id="editor-import">⬆ IMPORT SAVE</button><button id="editor-back">← HOME</button></div>
  </div>
- <div id="quiet-console" aria-label="Optional text field"><button id="quiet-console-tab" type="button" aria-label="Open text field"></button><input id="quiet-console-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Text field"><span id="quiet-console-status" aria-live="polite"></span></div>
+ <div id="quiet-console" aria-label="Optional text field"><button id="quiet-console-tab" type="button" aria-label="Open text field"></button><input id="quiet-console-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Text field"><span id="quiet-console-status" aria-live="polite"></span><button id="quiet-console-collapse" type="button" aria-label="Collapse command bar" title="Collapse">›</button></div>
 </div>
 <div id="settings-screen" class="overlay-screen hidden">
  <div class="menu-panel">
@@ -1333,8 +1358,19 @@
 <div id="gameover-screen" class="overlay-screen hidden">
   <div class="title" style="color:#ff0055; text-shadow:0 0 30px rgba(255,0,85,0.6);">SYSTEM PURGED</div>
   <div class="subtitle">You succumbed to the swarm</div>
-  <div style="font-size: 20px; margin-bottom: 25px; color:#fff;" id="gameover-stats"></div>
-  <button class="btn" id="restart-btn">REBOOT SYSTEM</button>
+  <div style="font-size: 20px; margin-bottom: 12px; color:#fff;" id="gameover-stats"></div>
+  <div id="gameover-actions">
+    <button class="run-action" id="run-leave-btn" type="button">⌂<br>LEAVE</button>
+    <button class="run-action" id="run-skip-btn" type="button">↻<br>SKIP</button>
+    <button class="run-action" id="run-statistics-btn" type="button">✧<br>STATISTICS</button>
+  </div>
+  <section id="run-statistics-panel" class="hidden" aria-label="Run statistics">
+    <h2 class="run-stat-heading">RUN ARCHIVE</h2>
+    <div class="run-stat-sub">✧ FIELD RECORD · NEON SURVIVOR ✧</div>
+    <div id="run-statistics-grid"></div>
+    <div class="run-stat-footer" id="run-stat-footer">RECORD SEALED</div>
+    <div id="run-statistics-controls"><button id="run-share-btn" type="button">✧ SHARE RECORD</button><button id="run-stats-back-btn" type="button">BACK</button></div>
+  </section>
 </div>
 
 <script>
@@ -1367,19 +1403,85 @@ const Sound = {
     if(window.nsGameplayPrefs && window.nsGameplayPrefs.sound===false)return;
     if (!this.ctx) return;
     try {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const soundStyle=styleOverride || safeJSON('ns_equipped_cosmetics',{}).sound;
-      osc.type = soundStyle==='sound-retro'?'square':(soundStyle==='sound-crystal'?'sine':'sawtooth');
-      const adjustedFreq=soundStyle==='sound-deep'?freq*.62:(soundStyle==='sound-crystal'?freq*1.35:freq);
-      osc.frequency.setValueAtTime(adjustedFreq, this.ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(80, this.ctx.currentTime + duration);
-      gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + duration);
+      const ctx=this.ctx, now=ctx.currentTime;
+      let style=styleOverride || safeJSON('ns_equipped_cosmetics',{}).sound || 'sound-antique';
+      // Migrate old saved selections so existing players hear a supported design.
+      style=({'sound-retro':'sound-antique','sound-deep':'sound-heavy','sound-crystal':'sound-rail'}[style]||style);
+      const profiles={
+        // A compact, old-fashioned revolver: hard muzzle crack, low report, then a tiny casing-like tick.
+        'sound-antique':{kind:'revolver',low:92,high:1850,tail:510,noise:.19,body:.15,decay:.105},
+        // A broad double-layered rifle report with a short, woody mechanical pump clack.
+        'sound-rifle':{kind:'rifle',low:68,high:1250,tail:245,noise:.29,body:.22,decay:.19},
+        // Dry, close, restrained suppressed sidearm; very little high-frequency energy.
+        'sound-suppressed':{kind:'suppressed',low:145,high:720,tail:330,noise:.075,body:.105,decay:.075},
+        // Heavy autocannon: two low impacts and a chunky rattling tail.
+        'sound-heavy':{kind:'heavy',low:48,high:980,tail:115,noise:.25,body:.25,decay:.24},
+        // Rail driver: sharp electrical snap followed by a descending metallic ring.
+        'sound-rail':{kind:'rail',low:180,high:3100,tail:980,noise:.11,body:.12,decay:.31},
+        // Disruptor: irregular crackle, hollow bass thud and unstable resonant fizz.
+        'sound-disruptor':{kind:'disruptor',low:78,high:2250,tail:610,noise:.21,body:.14,decay:.23}
+      };
+      const p=profiles[style]||profiles['sound-antique'];
+      const master=ctx.createGain();master.gain.setValueAtTime(.82,now);master.connect(ctx.destination);
+      const osc=(type,f1,f2,level,life,delay=0)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain(),t=now+delay;
+        o.type=type;o.frequency.setValueAtTime(f1,t);
+        if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+Math.max(.025,life*.7));
+        g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(level,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+life);
+        o.connect(g);g.connect(master);o.start(t);o.stop(t+life+.015);
+      };
+      const burst=(length,level,filterType,cutoff,q=1,delay=0)=>{
+        const count=Math.max(1,Math.floor(ctx.sampleRate*length)),buf=ctx.createBuffer(1,count,ctx.sampleRate),a=buf.getChannelData(0);
+        for(let i=0;i<count;i++){const x=i/count;a[i]=(Math.random()*2-1)*Math.pow(1-x,style==='sound-suppressed'?3:1.55);}
+        const src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain(),t=now+delay;
+        src.buffer=buf;f.type=filterType;f.frequency.setValueAtTime(cutoff,t);f.Q.value=q;
+        g.gain.setValueAtTime(level,t);g.gain.exponentialRampToValueAtTime(.0001,t+length);
+        src.connect(f);f.connect(g);g.connect(master);src.start(t);
+      };
+      // Every pack has a different transient/body/tail structure, not merely a different pitch.
+      if(p.kind==='revolver'){
+        burst(.052,p.noise,'bandpass',p.high,1.15);osc('triangle',p.low*2.2,p.low,.16,.13);
+        osc('square',1450,520,.045,.025,.018);osc('sine',p.tail,p.tail*.72,.025,.11,.025);
+      } else if(p.kind==='rifle'){
+        burst(.085,p.noise,'lowpass',p.high,.8);osc('sawtooth',p.low*2.7,p.low,.20,.21);
+        osc('triangle',310,115,.10,.18,.035);osc('square',420,170,.055,.045,.11); // pump/clack
+      } else if(p.kind==='suppressed'){
+        burst(.035,p.noise,'lowpass',p.high,.65);osc('sine',p.low*1.6,p.low,.105,.09);
+        osc('triangle',p.tail,p.tail*.9,.018,.055,.012);
+      } else if(p.kind==='heavy'){
+        burst(.10,p.noise,'lowpass',p.high,.72);osc('sawtooth',p.low*2,p.low,.24,.25);
+        osc('sine',p.low*1.4,p.low*.72,.15,.29,.035);burst(.055,.075,'bandpass',420,1.4,.045);
+        osc('square',210,72,.035,.065,.09);
+      } else if(p.kind==='rail'){
+        burst(.025,p.noise,'highpass',p.high,1.7);osc('sawtooth',p.high*.72,p.tail,.085,.12);
+        osc('sine',p.tail*1.7,p.tail*.52,.075,.34,.018);osc('triangle',p.tail*2.1,p.tail,.035,.25,.04);
+      } else {
+        burst(.075,p.noise,'bandpass',p.high,2.4);osc('sawtooth',p.low*2.8,p.low*.8,.13,.22);
+        osc('sine',p.tail*1.5,p.tail*.6,.045,.25,.025);osc('square',p.high*.7,p.high*.22,.025,.055,.04);
+      }
+    } catch(e) {}
+  },
+  playSpecial(kind='nova') {
+    if(window.nsGameplayPrefs && window.nsGameplayPrefs.sound===false)return;
+    if(!this.ctx)return;
+    try {
+      const ctx=this.ctx, now=ctx.currentTime;
+      const packs={
+        nova:{notes:[220,330,440],wave:'sine',dur:.42,vol:.075},
+        fan:{notes:[360,290,220],wave:'triangle',dur:.25,vol:.07},
+        spiral:{notes:[260,390,585,780],wave:'sine',dur:.48,vol:.065},
+        charge:{notes:[110,165,245],wave:'sawtooth',dur:.32,vol:.055},
+        slam:{notes:[92,138],wave:'triangle',dur:.34,vol:.07},
+        blast:{notes:[130,196,294],wave:'triangle',dur:.4,vol:.07},
+        heal:{notes:[523,659,784],wave:'sine',dur:.38,vol:.055}
+      };
+      const p=packs[kind]||packs.nova;
+      p.notes.forEach((f,i)=>{
+        const o=ctx.createOscillator(),g=ctx.createGain(),t=now+i*.045;
+        o.type=p.wave;o.frequency.setValueAtTime(f*1.18,t);o.frequency.exponentialRampToValueAtTime(f,t+p.dur*.65);
+        g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(p.vol,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+p.dur);
+        o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+p.dur+.01);
+      });
     } catch(e) {}
   },
   playBoom(duration = 0.3) {
@@ -1536,7 +1638,7 @@ function startEditorPreview(){
   canvas.onpointermove=e=>{if(!pointer)return;const q=pos(e);let dx=q.x-pointer.x,dy=q.y-pointer.y;const len=Math.hypot(dx,dy)||1;state.moveX=dx/len;state.moveY=dy/len;};
   const end=()=>{pointer=null;state.moveX=state.moveY=0;};canvas.onpointerup=end;canvas.onpointercancel=end;
   const reset=()=>{state.x=canvas.width*.27;state.y=canvas.height*.52;state.hp=100;state.bullets=[];state.enemyBullets=[];state.particles=[];state.paint=[];state.paintTimer=0;state.lastAttack=0;state.flash=0;};
-  const resetBtn=document.getElementById('preview-reset');if(resetBtn)resetBtn.onclick=reset;const soundBtn=document.getElementById('preview-sound');if(soundBtn)soundBtn.onclick=()=>{Sound.init();const style=editorPreviewState?.eq?.sound||null;Sound.playPew(560,.16,style);setTimeout(()=>Sound.playPew(760,.12,style),130);};
+  const resetBtn=document.getElementById('preview-reset');if(resetBtn)resetBtn.onclick=reset;const soundBtn=document.getElementById('preview-sound');if(soundBtn)soundBtn.onclick=()=>{Sound.init();const style=editorPreviewState?.eq?.sound||null;Sound.playPew(560,.16,style);};
   const loop=now=>{if(!editorPreviewState||document.getElementById('editor-screen').classList.contains('hidden')){stopEditorPreview();return;}
     const dt=Math.min(.04,(now-editorPreviewLast)/1000||.016);editorPreviewLast=now;const w=canvas.width,h=canvas.height;
     state.x=Math.max(22,Math.min(w-22,state.x+state.moveX*115*dt));state.y=Math.max(24,Math.min(h-24,state.y+state.moveY*115*dt));
@@ -1825,6 +1927,7 @@ class Coin {
     }
     if (dist < p.radius + this.radius + 3) {
       game.coins += this.value;
+      if(game.runStats)game.runStats.coins+=this.value;
       game.showToast(`+${this.value} SPACE COIN${this.value > 1 ? 'S' : ''}`);
       Sound.playGem();
       return false;
@@ -2573,11 +2676,18 @@ class Enemy {
     this.dead=true;
     if(this.type==='gobler'&&this.hiddenMonster&&this.hiddenMonster!=='none'){
       if(!game.pendingGoblerSpawns)game.pendingGoblerSpawns=[];
-      game.pendingGoblerSpawns.push({x:this.x,y:this.y,type:this.hiddenMonster,remaining:2.5,age:0});
+      game.pendingGoblerSpawns.push({
+        x:this.x,y:this.y,type:this.hiddenMonster,remaining:2.5,age:0,
+        targetBurger:!!(game.gameMode==='burger'&&this.targetBurger),
+        hpScale:this.burgerHiddenHpScale||1,
+        speedScale:this.burgerHiddenSpeedScale||1,
+        damageScale:this.burgerHiddenDamageScale||1
+      });
     }
     if(window.nsMultiplayerActive&&window.nsMultiplayerIsHost&&window.nsMultiplayerSend){if(!this.__nsMpId)this.__nsMpId='E'+(window.nsMpNextEnemyId?window.nsMpNextEnemyId():Math.random().toString(36).slice(2));window.nsMultiplayerSend({type:'ns-overdrive-enemy-killed',id:this.__nsMpId,x:this.x,y:this.y,xp:Number.isFinite(this.xpValue)?this.xpValue:5,enemyType:this.type});}
     Sound.playBoom(0.2);
     game.kills++;
+    if(game.runStats && (this.type==='boss'||this.type==='broodmother'))game.runStats.bosses++;
     nsTrack('kills'); if(this.type==='boss'||this.type==='broodmother')nsTrack('bosses');
     const modeKey=window.nsMultiplayerActive?'mp':(game.gameMode==='burger'?'burger':game.gameMode==='normal'?'normal':null);
     if(modeKey){nsTrack(modeKey+'Kills');if(this.type==='boss'||this.type==='broodmother')nsTrack(modeKey+'Bosses');if(['charger','shooter','tank','boss','broodmother','gobler','healer'].includes(this.type))nsTrack(modeKey+'Elite');}
@@ -3368,6 +3478,7 @@ const game = {
   state: 'MENU', // MENU, PLAYING, LEVEL_UP, SHOP, GAME_OVER
   score: 0,
   kills: 0,
+  runStats: null,
   time: 0,
   camX: 0,
   camY: 0,
@@ -3529,10 +3640,13 @@ const game = {
         });
       });
     });
-    document.getElementById('restart-btn').onclick = () => {
-      Sound.init();
-      this.startGame(this.selectedDifficulty);
-    };
+    const rebootRun=()=>{Sound.init();document.getElementById('run-statistics-panel').classList.add('hidden');document.getElementById('gameover-actions').style.display='grid';this.startGame(this.selectedDifficulty);};
+    document.getElementById('run-skip-btn').onclick=rebootRun;
+    document.getElementById('restart-btn')?.remove();
+    document.getElementById('run-leave-btn').onclick=()=>this.returnHomeFromGame();
+    document.getElementById('run-statistics-btn').onclick=()=>{this.renderRunStatistics();document.getElementById('gameover-actions').style.display='none';document.getElementById('gameover-stats').style.display='none';document.getElementById('run-statistics-panel').classList.remove('hidden');};
+    document.getElementById('run-stats-back-btn').onclick=()=>{document.getElementById('run-statistics-panel').classList.add('hidden');document.getElementById('gameover-actions').style.display='grid';document.getElementById('gameover-stats').style.display='';};
+    document.getElementById('run-share-btn').onclick=()=>this.shareRunStatistics();
     document.getElementById('shop-open').onclick = () => this.openShop();
     document.getElementById('shop-close').onclick = () => this.closeShop();
     document.getElementById('shop-home').onclick = () => this.returnHomeFromShop();
@@ -3615,13 +3729,16 @@ const game = {
     const tab=document.getElementById('quiet-console-tab');
     const input=document.getElementById('quiet-console-input');
     const status=document.getElementById('quiet-console-status');
-    if(!shell||!tab||!input||shell.dataset.ready==='1')return;
+    const collapse=document.getElementById('quiet-console-collapse');
+    if(!shell||!tab||!input||!collapse||shell.dataset.ready==='1')return;
     shell.dataset.ready='1';
     const open=()=>{shell.classList.add('open');input.focus();};
+    const close=()=>{shell.classList.remove('open');input.blur();};
     tab.addEventListener('click',open);
+    collapse.addEventListener('click',close);
     input.addEventListener('keydown',event=>{
       event.stopPropagation();
-      if(event.key==='Escape'){input.value='';shell.classList.remove('open');input.blur();return;}
+      if(event.key==='Escape'){input.value='';close();return;}
       if(event.key!=='Enter')return;
       const command=input.value.trim();
       input.value='';
@@ -3717,9 +3834,12 @@ const game = {
       {id:'damage-crimson',name:'Ion Shatter',kind:'damagefx',value:'ion',icon:'💠',price:42,desc:'A fractured violet-and-cyan energy ripple when your hull is hit.'},
       {id:'damage-glitch',name:'Glitch Impact',kind:'damagefx',value:'glitch',icon:'📺',price:48,desc:'A brief chromatic glitch effect when damaged.'},
       {id:'damage-crt',name:'CRT Impact',kind:'damagefx',value:'crt',icon:'🟥',price:44,desc:'A retro screen tint on damage.'},
-      {id:'sound-retro',name:'8-Bit Sound Pack',kind:'sound',value:'retro',icon:'👾',price:50,desc:'Retro square-wave weapon and hit sounds.'},
-      {id:'sound-deep',name:'Deep Space Sound Pack',kind:'sound',value:'deep',icon:'🪐',price:54,desc:'Lower, weightier electronic weapon sounds.'},
-      {id:'sound-crystal',name:'Crystal Sound Pack',kind:'sound',value:'crystal',icon:'💎',price:56,desc:'Bright, glassy tones for weapon sounds.'}
+      {id:'sound-antique',name:'Frontier Revolver',kind:'sound',value:'antique',icon:'⚙',price:52,desc:'A crisp old-school revolver crack, solid low report and a tiny metallic action tick.'},
+      {id:'sound-rifle',name:'Ironclad Rifle',kind:'sound',value:'rifle',icon:'⌁',price:58,desc:'A broad, punchy rifle blast with a chunky mechanical cycling clack.'},
+      {id:'sound-suppressed',name:'Ghost Suppressor',kind:'sound',value:'suppressed',icon:'◌',price:62,desc:'A close, dry and controlled suppressed shot with a soft low thump.'},
+      {id:'sound-heavy',name:'Siegebreaker Cannon',kind:'sound',value:'heavy',icon:'⬟',price:64,desc:'A weighty autocannon boom with layered bass and a short rattling tail.'},
+      {id:'sound-rail',name:'Rail Driver',kind:'sound',value:'rail',icon:'ϟ',price:68,desc:'A razor-sharp electromagnetic snap followed by a descending metal ring.'},
+      {id:'sound-disruptor',name:'Rift Disruptor',kind:'sound',value:'disruptor',icon:'✧',price:72,desc:'An unstable weapon discharge: crackling impact, hollow thud and fizzing resonance.'}
     ];
     const owned=safeJSON('ns_owned_cosmetics',['cyan']);
     const equipped=safeJSON('ns_equipped_cosmetics',{color:'cyan'});
@@ -3767,14 +3887,14 @@ const game = {
       card.append(preview,title,btn);
       if(item.kind==='sound'){
         const sampleBtn=document.createElement('button');sampleBtn.type='button';sampleBtn.className='sound-sample';sampleBtn.textContent='▶ PLAY SOUND SAMPLE';
-        sampleBtn.addEventListener('click',e=>{e.stopPropagation();selectedId=item.id;this.selectedCosmeticId=item.id;refreshSelected();Sound.init();Sound.playPew(560,.16,item.id);setTimeout(()=>Sound.playPew(760,.12,item.id),130);});
+        sampleBtn.addEventListener('click',e=>{e.stopPropagation();selectedId=item.id;this.selectedCosmeticId=item.id;refreshSelected();Sound.init();Sound.playPew(560,.16,item.id);});
         card.appendChild(sampleBtn);
       }
       host.appendChild(card);
     });
     this.selectedCosmeticId=selectedId;refreshSelected();
   },
-  winShapeHunt(){if(this.shapeWon)return;this.shapeWon=true;nsTrack('shapeWins');this.state='GAME_OVER';document.body.classList.remove('in-game');document.getElementById('phone-ui-lever').style.display='';this.intergalacticGold+=5;GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));this.updateGoldDisplays();const order=['chaser','glitchling','charger','shooter','tank','boss','broodmother'];const i=order.indexOf(this.shapeMonsterType);if(i>=0&&i<order.length-1){const next=order[i+1];if(!this.shapeUnlocked.includes(next))this.shapeUnlocked.push(next);GameStore.set('ns_shape_unlocked',JSON.stringify(this.shapeUnlocked));}document.getElementById('shape-attack').style.display='none';document.getElementById('gameover-stats').innerHTML='SURVIVOR ELIMINATED!<br><strong>+5 INTERGALACTIC GOLD</strong><br>Next monster unlocked if available.';document.getElementById('gameover-screen').classList.remove('hidden');},
+  winShapeHunt(){if(this.shapeWon)return;this.shapeWon=true;this.state='GAME_OVER';this.captureRunStatistics();nsTrack('shapeWins');this.state='GAME_OVER';document.body.classList.remove('in-game');document.getElementById('phone-ui-lever').style.display='';this.intergalacticGold+=5;GameStore.set('ns_intergalactic_gold',String(this.intergalacticGold));this.updateGoldDisplays();const order=['chaser','glitchling','charger','shooter','tank','boss','broodmother'];const i=order.indexOf(this.shapeMonsterType);if(i>=0&&i<order.length-1){const next=order[i+1];if(!this.shapeUnlocked.includes(next))this.shapeUnlocked.push(next);GameStore.set('ns_shape_unlocked',JSON.stringify(this.shapeUnlocked));}document.getElementById('shape-attack').style.display='none';document.getElementById('gameover-stats').innerHTML='SURVIVOR ELIMINATED!<br><strong>+5 INTERGALACTIC GOLD</strong><br>Next monster unlocked if available.';document.getElementById('gameover-screen').classList.remove('hidden');},
   openShapeSelect(){
     const roster=[['chaser','RED CHASER'],['glitchling','GLITCHLING'],['charger','CHARGER'],['shooter','SHOOTER'],['tank','TANK'],['boss','HYPERION COLOSSUS'],['broodmother','BROOD QUEEN']];
     this.shapeUnlocked=safeJSON('ns_shape_unlocked',['chaser']);
@@ -3802,20 +3922,20 @@ const game = {
       case 'charger':
         this.shapeAttackCooldown=2.2;
         h.shapeCharge={left:.48,angle:aim,hit:false};
-        this.showToast('CHARGER: FULL SPEED!');
+        this.showToast('CHARGER: FULL SPEED!');Sound.playSpecial('charge');
         break;
       case 'shooter':
         this.shapeAttackCooldown=1.15;projectile(aim,430,28,'#00ff66',11);
-        this.showToast('SHOOTER: ENERGY BOLT');Sound.playPew(520,.12);
+        this.showToast('SHOOTER: ENERGY BOLT');Sound.playSpecial('blast');
         break;
       case 'tank':
         this.shapeAttackCooldown=2.0;
-        if(dist<205){hit(42,'#ffb84d');this.showToast('TANK: GROUND SLAM');}else this.showToast('OUT OF SLAM RANGE');
+        if(dist<205){hit(42,'#ffb84d');this.showToast('TANK: GROUND SLAM');Sound.playSpecial('slam');}else this.showToast('OUT OF SLAM RANGE');
         break;
       case 'boss':
         this.shapeAttackCooldown=2.4;
         for(let i=0;i<16;i++)projectile(i*Math.PI*2/16,285,30,'#ffe600',14);
-        this.showToast('HYPERION: RADIAL BLAST');Sound.playPew(310,.18);
+        this.showToast('HYPERION: RADIAL BLAST');Sound.playSpecial('blast');
         break;
     }
   },
@@ -3851,7 +3971,7 @@ const game = {
       }
       this.showToast('BROOD QUEEN: SPIRAL WAVE');
     }
-    Sound.playPew(index===1?420:350,.14);
+    Sound.playSpecial(index===0?'nova':(index===1?'fan':'spiral'));
   },
   updateShapeSurvivor(dt){
     const h=this.shapeHunter;if(!h)return;
@@ -3940,6 +4060,9 @@ const game = {
     document.getElementById('editor-screen').classList.add('hidden');
     document.getElementById('settings-screen').classList.add('hidden');
     document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('run-statistics-panel')?.classList.add('hidden');
+    document.getElementById('gameover-actions')?.style.setProperty('display','grid');
+    document.getElementById('gameover-stats')?.style.setProperty('display','');
     document.getElementById('level-screen').classList.add('hidden');
     document.getElementById('game-home-btn').style.display='block';
 
@@ -3967,6 +4090,7 @@ const game = {
     if(this.gameMode==='burger'){player.x=-190;player.y=180;this.camX=0;this.camY=0;}
     this.score = 0;
     this.kills = 0;
+    this.runStats={bosses:0,bombs:0,powerups:0,coins:0};
     this.time = 0;
     this.burger = {x:0,y:0,hp:1200,maxHp:1200,radius:86,attackCooldown:0};
     this.burgerWaveIndex=0; this.burgerWaveTimer=2; this.burgerWaveSpawnQueue=[]; this.burgerWaveEnemies=[];
@@ -4025,7 +4149,7 @@ const game = {
       `;
       card.onclick = () => {
         perk.apply(player);
-        this.powerUpsCollected++; nsTrack('powerups'); if(window.nsMultiplayerActive)nsTrack('mpPowerups'); else if(this.gameMode==='burger')nsTrack('burgerPowerups'); else if(this.gameMode==='normal')nsTrack('normalPowerups');
+        this.powerUpsCollected++; if(this.runStats)this.runStats.powerups++; nsTrack('powerups'); if(window.nsMultiplayerActive)nsTrack('mpPowerups'); else if(this.gameMode==='burger')nsTrack('burgerPowerups'); else if(this.gameMode==='normal')nsTrack('normalPowerups');
         this.recalculateDifficulty();
         document.getElementById('level-screen').classList.add('hidden');
         if (!window.nsMultiplayerActive) this.state = 'PLAYING';
@@ -4044,14 +4168,58 @@ const game = {
     document.body.classList.remove('in-game');
     document.getElementById('phone-ui-lever').style.display='';
     document.getElementById('manual-fire').style.display='none';
-    if(this.gameMode==='shapeshift' && !this.shapeWon){this.state='GAME_OVER';document.getElementById('gameover-stats').innerHTML='YOUR MONSTER WAS DEFEATED. The survivor escaped this time.';document.getElementById('gameover-screen').classList.remove('hidden');document.getElementById('shape-attack').style.display='none';document.getElementById('queen-attacks').style.display='none';return;}
+    if(this.gameMode==='shapeshift' && !this.shapeWon){this.state='GAME_OVER';this.captureRunStatistics();document.getElementById('gameover-stats').innerHTML='YOUR MONSTER WAS DEFEATED. The survivor escaped this time.';document.getElementById('gameover-screen').classList.remove('hidden');document.getElementById('shape-attack').style.display='none';document.getElementById('queen-attacks').style.display='none';return;}
     this.state = 'GAME_OVER';
+    this.captureRunStatistics();
     Sound.playBoom(0.6);
     document.getElementById('gameover-stats').innerHTML = `
       Final Score: <strong>${Math.floor(this.score)}</strong><br>
       Time Survived: <strong>${this.formatTime(this.time)}</strong> &bull; Eliminations: <strong>${this.kills}</strong>
     `;
     document.getElementById('gameover-screen').classList.remove('hidden');
+  },
+
+  captureRunStatistics(){
+    this.runStats=this.runStats||{bosses:0,bombs:0,powerups:0,coins:0};
+    this.runStats.snapshot={mode:this.gameMode==='burger'?'PROTECT THE BURGER':this.gameMode==='shapeshift'?'SHAPESHIFT':(window.nsMultiplayerActive?'MULTIPLAYER':'SURVIVAL'),difficulty:(this.selectedDifficulty||'hard').replace('-',' ').toUpperCase(),time:this.formatTime(this.time||0),seconds:Math.floor(this.time||0),score:Math.floor(this.score||0),kills:this.kills||0,bosses:this.runStats.bosses||0,bombs:this.runStats.bombs||0,powerups:this.runStats.powerups||0,coins:this.runStats.coins||0,waves:this.gameMode==='burger'?(this.burgerWaveIndex||0):null};
+    return this.runStats.snapshot;
+  },
+  renderRunStatistics(){
+    const r=this.runStats?.snapshot||this.captureRunStatistics();
+    const rows=[['MODE',r.mode],['DIFFICULTY',r.difficulty],['TIME SURVIVED',r.time],['FINAL SCORE',r.score.toLocaleString()],['MONSTERS DEFEATED',r.kills.toLocaleString()],['BOSSES DEFEATED',r.bosses.toLocaleString()],['POWER-UPS',r.powerups.toLocaleString()],['BOMBS THROWN',r.bombs.toLocaleString()],['SPACE COINS',r.coins.toLocaleString()]];
+    if(r.waves!==null)rows.push(['WAVES REACHED',r.waves.toLocaleString()]);
+    document.getElementById('run-statistics-grid').innerHTML=rows.map(([label,value])=>`<div class="run-stat"><b>${value}</b><span>${label}</span></div>`).join('');
+    document.getElementById('run-stat-footer').textContent=`${r.mode} · ${r.difficulty} · RECORD SEALED`;
+  },
+  async shareRunStatistics(){
+    const r=this.runStats?.snapshot||this.captureRunStatistics();
+    const lines=[['MODE',r.mode],['DIFFICULTY',r.difficulty],['TIME SURVIVED',r.time],['FINAL SCORE',r.score.toLocaleString()],['MONSTERS DEFEATED',r.kills.toLocaleString()],['BOSSES DEFEATED',r.bosses.toLocaleString()],['POWER-UPS',r.powerups.toLocaleString()],['BOMBS THROWN',r.bombs.toLocaleString()],['SPACE COINS',r.coins.toLocaleString()]];
+    if(r.waves!==null)lines.push(['WAVES REACHED',r.waves.toLocaleString()]);
+    const plain=['✧ NEON SURVIVOR · FIELD RECORD ✧','━━━━━━━━━━━━━━━━━━━━━━━━',...lines.map(([k,v])=>`${k}  ${v}`),'━━━━━━━━━━━━━━━━━━━━━━━━','✦ SYSTEM RECORD · NEON SURVIVOR ✦'].join('\n');
+    const drawCard=()=>new Promise(resolve=>{
+      const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;
+      const ctx=canvas.getContext('2d');if(!ctx){resolve(null);return;}
+      const g=ctx.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#101a32');g.addColorStop(.55,'#090d1d');g.addColorStop(1,'#21152b');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
+      ctx.strokeStyle='#d5a94f';ctx.lineWidth=5;ctx.strokeRect(34,34,1012,1282);ctx.strokeStyle='rgba(114,234,219,.55)';ctx.lineWidth=2;ctx.strokeRect(53,53,974,1244);
+      const glow=ctx.createRadialGradient(540,230,20,540,230,520);glow.addColorStop(0,'rgba(114,234,219,.2)');glow.addColorStop(1,'rgba(114,234,219,0)');ctx.fillStyle=glow;ctx.fillRect(54,54,972,560);
+      ctx.textAlign='center';ctx.fillStyle='#72eadb';ctx.font='700 25px Georgia';ctx.letterSpacing='8px';ctx.fillText('NEON SURVIVOR  /  OVERDRIVE',540,125);
+      ctx.fillStyle='#ffe09a';ctx.font='900 62px Georgia';ctx.letterSpacing='3px';ctx.fillText('FIELD RECORD',540,220);
+      ctx.fillStyle='rgba(255,215,122,.75)';ctx.font='26px Georgia';ctx.fillText('✧  PILOT PERFORMANCE REPORT  ✧',540,275);
+      ctx.strokeStyle='rgba(255,215,122,.55)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(130,320);ctx.lineTo(950,320);ctx.stroke();
+      const top=370,rowH=83;lines.forEach(([label,value],i)=>{const y=top+i*rowH;ctx.fillStyle='rgba(255,255,255,.045)';ctx.fillRect(110,y-43,860,68);ctx.strokeStyle='rgba(114,234,219,.22)';ctx.strokeRect(110,y-43,860,68);ctx.textAlign='left';ctx.fillStyle='#a9c5c6';ctx.font='700 23px Arial';ctx.letterSpacing='2px';ctx.fillText(label,145,y);ctx.textAlign='right';ctx.fillStyle='#ffe09a';ctx.font='900 30px Georgia';ctx.letterSpacing='0px';ctx.fillText(String(value),935,y);});
+      ctx.textAlign='center';ctx.fillStyle='#72eadb';ctx.font='700 21px Arial';ctx.letterSpacing='4px';ctx.fillText('SYSTEM RECORD  •  NEON SURVIVOR',540,1240);
+      ctx.fillStyle='rgba(255,215,122,.65)';ctx.font='20px Georgia';ctx.letterSpacing='2px';ctx.fillText('SURVIVE THE ARENA. MAKE YOUR MARK.',540,1278);
+      canvas.toBlob(blob=>resolve(blob),'image/png');
+    });
+    try{
+      const blob=await drawCard();
+      const file=blob?new File([blob],'neon-survivor-field-record.png',{type:'image/png'}):null;
+      const shareData=file?{title:'NEON SURVIVOR — FIELD RECORD',text:'My NEON SURVIVOR run record!',files:[file]}:null;
+      if(shareData&&navigator.canShare?.(shareData)&&navigator.share){await navigator.share(shareData);this.showToast('FIELD RECORD SHARED');return;}
+      if(navigator.share){await navigator.share({title:'NEON SURVIVOR — FIELD RECORD',text:plain});this.showToast('FIELD RECORD SHARED');return;}
+      if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(plain);this.showToast('RECORD COPIED — SHARE IT ANYWHERE');}
+      else{const ta=document.createElement('textarea');ta.value=plain;ta.setAttribute('readonly','');ta.style.position='fixed';ta.style.top='0';ta.style.left='-9999px';document.body.appendChild(ta);ta.focus();ta.select();const ok=document.execCommand('copy');ta.remove();this.showToast(ok?'RECORD COPIED — SHARE IT ANYWHERE':'COPY BLOCKED — SELECT THE RECORD TEXT');}
+    }catch(err){if(err?.name==='AbortError')return;this.showToast('SHARING BLOCKED — TRY AGAIN FROM THE LIVE GAME');}
   },
 
   recalculateDifficulty() {
@@ -4145,7 +4313,7 @@ const game = {
         if (this.state !== 'SHOP' || this.coins < item.cost) return;
         this.coins -= item.cost;
         item.buy();
-        this.powerUpsCollected++; nsTrack('powerups'); if(window.nsMultiplayerActive)nsTrack('mpPowerups'); else if(this.gameMode==='burger')nsTrack('burgerPowerups'); else if(this.gameMode==='normal')nsTrack('normalPowerups');
+        this.powerUpsCollected++; if(this.runStats)this.runStats.powerups++; nsTrack('powerups'); if(window.nsMultiplayerActive)nsTrack('mpPowerups'); else if(this.gameMode==='burger')nsTrack('burgerPowerups'); else if(this.gameMode==='normal')nsTrack('normalPowerups');
         this.recalculateDifficulty();
         this.showToast(`${item.name.toUpperCase()} PURCHASED!`);
         this.renderShop();
@@ -4225,7 +4393,9 @@ const game = {
       const alive=this.burgerWaveEnemies.filter(e=>this.enemies.includes(e));
       const bossStillAlive=alive.some(e=>e.type==='boss'||e.type==='broodmother');
       const allowedLeft=Math.min(2,Math.max(1,Math.ceil(this.burgerWaveEnemies.length*.12)));
-      if(bossStillAlive || alive.length>allowedLeft)return;
+      // A defeated Gobler may still have a hidden monster waiting to emerge.
+      // Keep the current stage active until that emergence has happened.
+      if(bossStillAlive || alive.length>allowedLeft || (this.pendingGoblerSpawns&&this.pendingGoblerSpawns.length))return;
       this.burgerWaveEnemies=alive;
     }
     this.burgerWaveTimer-=dt;
@@ -4246,13 +4416,29 @@ const game = {
     ];
     const spec=waves[Math.min(this.burgerWaveIndex,waves.length-1)];
     this.burgerWaveIndex++;
+    const stageNumber=this.burgerWaveIndex;
     const spawned=[];
     // Enemy toughness, speed and damage rise smoothly rather than spiking in the opening.
-    const stageProgress=Math.min(1,(this.burgerWaveIndex-1)/8);
+    const stageProgress=Math.min(1,(stageNumber-1)/8);
     const hpScale=.78+stageProgress*.22;
     const speedScale=.88+stageProgress*.12;
     const damageScale=.72+stageProgress*.28;
-    for(const [type,count] of spec.groups){
+
+    // Add the two support/utility monsters sparingly in Burger mode.
+    // A Gobler is budgeted as roughly two enemies because it almost always
+    // releases a hidden monster when defeated, so it replaces one Chaser.
+    const groups=spec.groups.map(([type,count])=>[type,count]);
+    const isBossStage=(stageNumber>=10&&stageNumber%10===0)||(stageNumber>=15&&stageNumber%10===5);
+    const addGobler=stageNumber>=6&&stageNumber%4===2&&!isBossStage;
+    const addHealer=stageNumber>=8&&(stageNumber-8)%5===0&&!isBossStage&&!addGobler;
+    if(addGobler){
+      const chaserGroup=groups.find(g=>g[0]==='chaser');
+      if(chaserGroup&&chaserGroup[1]>1)chaserGroup[1]--;
+      groups.push(['gobler',1]);
+    }
+    if(addHealer)groups.push(['healer',1]);
+
+    for(const [type,count] of groups){
       for(let i=0;i<count;i++){
         const side=i%4, pad=55+Math.random()*90;
         let x=0,y=0;
@@ -4266,6 +4452,11 @@ const game = {
         e.speed*=speedScale*(1+Math.max(0,this.burgerWaveIndex-9)*.012);
         e.damage*=damageScale;
         e.targetBurger=true;
+        if(type==='gobler'){
+          e.burgerHiddenHpScale=hpScale*laterStageScale;
+          e.burgerHiddenSpeedScale=speedScale*(1+Math.max(0,this.burgerWaveIndex-9)*.012);
+          e.burgerHiddenDamageScale=damageScale;
+        }
         this.enemies.push(e);spawned.push(e);
       }
     }
@@ -4359,7 +4550,7 @@ const game = {
 
   updateBombAimFromPointer(e){const r=canvas.getBoundingClientRect();const sx=(e.clientX-r.left)*(width/r.width),sy=(e.clientY-r.top)*(height/r.height);this.bombAimPoint={x:sx+this.camX,y:sy+this.camY};},
   bombPathPoint(t){const a={x:player.x,y:player.y},b=this.bombAimPoint||{x:player.x+260,y:player.y};if(this.bombTrajectory==='straight')return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,offset=Math.min(145,len*.42),cx=(a.x+b.x)/2-(dy/len)*offset,cy=(a.y+b.y)/2+(dx/len)*offset,u=1-t;return{x:u*u*a.x+2*u*t*cx+t*t*b.x,y:u*u*a.y+2*u*t*cy+t*t*b.y};},
-  launchBomb(){if(!this.bombAiming||!this.hasBomb)return;const end=this.bombAimPoint||{x:player.x+260,y:player.y};const dx=end.x-player.x,dy=end.y-player.y,len=Math.hypot(dx,dy)||1;const range=Math.max(150,Math.min(520,len));this.bombAimPoint={x:player.x+dx/len*range,y:player.y+dy/len*range};nsTrack('bombsThrown');if(window.nsMultiplayerActive)nsTrack('mpBombs');else if(this.gameMode==='burger')nsTrack('burgerBombs');else if(this.gameMode==='normal')nsTrack('normalBombs');this.thrownBombs.push({id:'B'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),x:player.x,y:player.y,t:0,duration:.72,trajectory:this.bombTrajectory,startX:player.x,startY:player.y,endX:this.bombAimPoint.x,endY:this.bombAimPoint.y});this.hasBomb=false;this.bombAiming=false;this.bombAimTime=0;this.bombSpawnCooldown=3;this.bombAimCooldown=0;document.getElementById('bomb-launch').style.display='none';document.getElementById('bomb-launch').classList.remove('aiming');document.getElementById('bomb-launch').textContent='💣 LAUNCH';document.getElementById('bomb-trajectory-mode').style.display='none';this.showToast('BOMB AWAY!');},
+  launchBomb(){if(!this.bombAiming||!this.hasBomb)return;const end=this.bombAimPoint||{x:player.x+260,y:player.y};const dx=end.x-player.x,dy=end.y-player.y,len=Math.hypot(dx,dy)||1;const range=Math.max(150,Math.min(520,len));this.bombAimPoint={x:player.x+dx/len*range,y:player.y+dy/len*range};nsTrack('bombsThrown');if(this.runStats)this.runStats.bombs++;if(window.nsMultiplayerActive)nsTrack('mpBombs');else if(this.gameMode==='burger')nsTrack('burgerBombs');else if(this.gameMode==='normal')nsTrack('normalBombs');this.thrownBombs.push({id:'B'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),x:player.x,y:player.y,t:0,duration:.72,trajectory:this.bombTrajectory,startX:player.x,startY:player.y,endX:this.bombAimPoint.x,endY:this.bombAimPoint.y});this.hasBomb=false;this.bombAiming=false;this.bombAimTime=0;this.bombSpawnCooldown=3;this.bombAimCooldown=0;document.getElementById('bomb-launch').style.display='none';document.getElementById('bomb-launch').classList.remove('aiming');document.getElementById('bomb-launch').textContent='💣 LAUNCH';document.getElementById('bomb-trajectory-mode').style.display='none';this.showToast('BOMB AWAY!');},
   explodeBomb(b){const radius=205,damage=285;if(window.nsMultiplayerActive&&window.nsMultiplayerIsHost&&window.nsMultiplayerSend)window.nsMultiplayerSend({type:'ns-overdrive-bomb-exploded',id:b.id,x:b.x,y:b.y});for(let i=this.enemies.length-1;i>=0;i--){const e=this.enemies[i],d=Math.hypot(e.x-b.x,e.y-b.y);if(d<=radius+e.radius){const amount=damage*(1-.38*Math.min(1,d/radius));if(e.takeDamage(amount)){if(e===this.activeBoss){this.activeBoss=null;document.getElementById('boss-bar-wrap').style.display='none';}this.enemies.splice(i,1);}}}const selfDist=Math.hypot(player.x-b.x,player.y-b.y);if(selfDist<radius+player.radius)player.takeDamage(115*(1-.35*Math.min(1,selfDist/radius)));for(let i=0;i<42;i++){const a=Math.random()*Math.PI*2,sp=55+Math.random()*330;this.particles.push(new Particle(b.x+Math.cos(a)*8,b.y+Math.sin(a)*8,i%3?'#ffb52c':'#ff5a9c',3+Math.random()*5,sp,.65));}this.screenShake=Math.max(this.screenShake,18);Sound.playBoom(.8);},
   updateBombSystem(realDt){if(this.bombSpawnCooldown>0)this.bombSpawnCooldown=Math.max(0,this.bombSpawnCooldown-realDt);if(this.bombAimCooldown>0)this.bombAimCooldown=Math.max(0,this.bombAimCooldown-realDt);if(this.bombAiming){this.bombAimTime+=realDt;if(this.bombAimTime>=5){this.bombAiming=false;this.bombAimCooldown=3;document.getElementById('bomb-launch').style.display='block';document.getElementById('bomb-launch').classList.remove('aiming');document.getElementById('bomb-launch').textContent='💣 LAUNCH';document.getElementById('bomb-trajectory-mode').style.display='none';this.showToast('AIMING TIMED OUT — TRY AGAIN IN 3s');}}
     if(this.bombOnGround){this.bombOnGround.pulse+=realDt*4;if(Math.hypot(player.x-this.bombOnGround.x,player.y-this.bombOnGround.y)<player.radius+22){this.bombOnGround=null;this.hasBomb=true;const b=document.getElementById('bomb-launch');b.style.display='block';b.textContent='💣 LAUNCH';this.showToast('BOMB COLLECTED — READY TO THROW!');}}
@@ -4523,6 +4714,12 @@ const game = {
           const pending=this.pendingGoblerSpawns[i];pending.remaining-=dt;pending.age+=dt;
           if(pending.remaining<=0){
             const emerged=new Enemy(pending.x,pending.y,pending.type);
+            if(this.gameMode==='burger'&&pending.targetBurger){
+              emerged.targetBurger=true;
+              emerged.hp*=pending.hpScale||1;emerged.maxHp=emerged.hp;
+              emerged.speed*=pending.speedScale||1;
+              emerged.damage*=pending.damageScale||1;
+            }
             this.enemies.push(emerged);
             if(this.gameMode==='burger'&&this.burgerWaveEnemies)this.burgerWaveEnemies.push(emerged);
             this.pendingGoblerSpawns.splice(i,1);

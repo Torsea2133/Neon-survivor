@@ -1416,10 +1416,12 @@ body.boss-cinematic-active #touch-controls,body.boss-cinematic-active #phone-ui-
 // Safe persistence: some iPad/Safari file:// contexts block localStorage.
 const GameStore = (() => {
   const memory = Object.create(null);
+  // Trial-only storage namespace: never read or write the main game's save keys.
+  const trialKey = key => 'ns_trial_armory_v28_' + String(key);
   return {
-    get(key, fallback=null) { try { const v=window.localStorage.getItem(key); return v===null?fallback:v; } catch(e) { return Object.prototype.hasOwnProperty.call(memory,key)?memory[key]:fallback; } },
-    set(key, value) { const v=String(value); memory[key]=v; try { window.localStorage.setItem(key,v); } catch(e) {} },
-    remove(key) { delete memory[key]; try { window.localStorage.removeItem(key); } catch(e) {} }
+    get(key, fallback=null) { try { const v=window.localStorage.getItem(trialKey(key)); return v===null?fallback:v; } catch(e) { return Object.prototype.hasOwnProperty.call(memory,key)?memory[key]:fallback; } },
+    set(key, value) { const v=String(value); memory[key]=v; try { window.localStorage.setItem(trialKey(key),v); } catch(e) {} },
+    remove(key) { delete memory[key]; try { window.localStorage.removeItem(trialKey(key)); } catch(e) {} }
   };
 })();
 const safeJSON = (key, fallback) => { try { const v=GameStore.get(key); return v===null?fallback:JSON.parse(v); } catch(e) { return fallback; } };
@@ -3585,7 +3587,7 @@ const game = {
     const deviceSelect = document.getElementById('device-layout');
     const compactShopToggle = document.getElementById('compact-shop-toggle');
     let devicePrefs = { mode:'auto', compactShop:true };
-    try { devicePrefs = Object.assign(devicePrefs, JSON.parse(localStorage.getItem('ns_device_preferences') || '{}')); } catch(e) {}
+    try { devicePrefs = Object.assign(devicePrefs, JSON.parse(localStorage.getItem('ns_trial_armory_v28_ns_device_preferences') || '{}')); } catch(e) {}
     const applyDevicePreferences = () => {
       let mode = devicePrefs.mode || 'auto';
       if (mode === 'auto') {
@@ -3597,7 +3599,7 @@ const game = {
       document.body.classList.add('device-' + mode);
       if (devicePrefs.compactShop) document.body.classList.add('device-compact-shop');
     };
-    const saveDevicePreferences = () => { try { localStorage.setItem('ns_device_preferences', JSON.stringify(devicePrefs)); } catch(e) {} };
+    const saveDevicePreferences = () => { try { localStorage.setItem('ns_trial_armory_v28_ns_device_preferences', JSON.stringify(devicePrefs)); } catch(e) {} };
     if (devicePrefs.mode === 'mobile') devicePrefs.mode = 'phone';
     if (devicePrefs.mode === 'desktop') devicePrefs.mode = 'computer';
     if (!['auto','phone','tablet','computer'].includes(devicePrefs.mode)) devicePrefs.mode = 'auto';
@@ -3608,7 +3610,7 @@ const game = {
     applyDevicePreferences();
     const gameplayDefaults={autoAim:true,autoShoot:true,sound:true,visualEffects:true,screenShake:true,lowPerformanceGraphics:false,compactModeHud:false};
     let gameplayPrefs=Object.assign({},gameplayDefaults);
-    try{gameplayPrefs=Object.assign(gameplayPrefs,JSON.parse(localStorage.getItem('ns_gameplay_preferences')||'{}'));}catch(e){}
+    try{gameplayPrefs=Object.assign(gameplayPrefs,JSON.parse(localStorage.getItem('ns_trial_armory_v28_ns_gameplay_preferences')||'{}'));}catch(e){}
     const prefControls={autoAim:'autoaim-toggle',autoShoot:'autoshoot-toggle',sound:'sound-toggle',visualEffects:'fx-toggle',screenShake:'shake-toggle',lowPerformanceGraphics:'low-performance-toggle',compactModeHud:'compact-mode-hud-toggle'};
     const applyGameplayPreferences=()=>{
       document.body.classList.toggle('auto-shoot-off',!gameplayPrefs.autoShoot);
@@ -3617,7 +3619,7 @@ const game = {
       Object.entries(prefControls).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.checked=gameplayPrefs[key]!==false;});
       if(!gameplayPrefs.screenShake)this.screenShake=0;
     };
-    Object.entries(prefControls).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.addEventListener('change',()=>{gameplayPrefs[key]=el.checked;try{localStorage.setItem('ns_gameplay_preferences',JSON.stringify(gameplayPrefs));}catch(e){}applyGameplayPreferences();});});
+    Object.entries(prefControls).forEach(([key,id])=>{const el=document.getElementById(id);if(el)el.addEventListener('change',()=>{gameplayPrefs[key]=el.checked;try{localStorage.setItem('ns_trial_armory_v28_ns_gameplay_preferences',JSON.stringify(gameplayPrefs));}catch(e){}applyGameplayPreferences();});});
     window.nsGameplayPrefs=gameplayPrefs;
     window.nsApplyGameplayPreferences=applyGameplayPreferences;
     applyGameplayPreferences();
@@ -5626,7 +5628,7 @@ function installRuntime(){const originalUpdate=Player.prototype.update;Player.pr
  const oldImport=game.applyImportedSave.bind(game);game.applyImportedSave=function(){oldImport();try{const field=$('save-code');const raw=atob(field.value.trim().replace(/\s+/g,'').slice(6));const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(raw,c=>c.charCodeAt(0))));if(data.armory&&Array.isArray(data.armory.owned)){armory={owned:[...new Set(['basic',...data.armory.owned.filter(x=>WEAPONS[x])])],slots:(data.armory.slots||['basic',null,null]).slice(0,3)};while(armory.slots.length<3)armory.slots.push(null);save();renderStock();}}catch(e){}};
 }
 function installAchievements(){if(!Array.isArray(NS_ACHIEVEMENTS)||NS_ACHIEVEMENTS.some(a=>a.id==='armory-first'))return;const add=[{id:'armory-first',cat:'ARSENAL',name:'A New Toy',desc:'Purchase your first Armory weapon.',stat:'weaponsBought',target:1,xp:70},{id:'armory-three',cat:'ARSENAL',name:'Well Equipped',desc:'Purchase three Armory weapons.',stat:'weaponsBought',target:3,xp:130},{id:'armory-five',cat:'ARSENAL',name:'Walking Arsenal',desc:'Purchase all five Armory weapons.',stat:'weaponsBought',target:5,xp:260}];NS_ACHIEVEMENTS.push(...add);Object.assign(nsProgress.stats,{weaponsBought:0,weaponBat:0,weaponRevolver:0,weaponTop:0,weaponShotgun:0,weaponPerfume:0});nsSaveProgress();}
-function init(){window.nsGameplayPrefs=window.nsGameplayPrefs||{};if(window.nsGameplayPrefs){window.nsGameplayPrefs.autoShoot=false;window.nsGameplayPrefs.autoAim=false;try{localStorage.setItem('ns_gameplay_preferences',JSON.stringify(window.nsGameplayPrefs));}catch(e){}}const oldToggle=$('autoshoot-toggle');if(oldToggle){oldToggle.checked=false;const row=oldToggle.closest('.settings-row');if(row)row.style.display='none';}const aimToggle=$('autoaim-toggle');if(aimToggle){aimToggle.checked=false;const row=aimToggle.closest('.settings-row');if(row)row.style.display='none';}const oldFire=$('manual-fire');if(oldFire)oldFire.style.display='none';createArmory();createHud();installAchievements();installRuntime();}
+function init(){window.nsGameplayPrefs=window.nsGameplayPrefs||{};if(window.nsGameplayPrefs){window.nsGameplayPrefs.autoShoot=false;window.nsGameplayPrefs.autoAim=false;try{localStorage.setItem('ns_trial_armory_v28_ns_gameplay_preferences',JSON.stringify(window.nsGameplayPrefs));}catch(e){}}const oldToggle=$('autoshoot-toggle');if(oldToggle){oldToggle.checked=false;const row=oldToggle.closest('.settings-row');if(row)row.style.display='none';}const aimToggle=$('autoaim-toggle');if(aimToggle){aimToggle.checked=false;const row=aimToggle.closest('.settings-row');if(row)row.style.display='none';}const oldFire=$('manual-fire');if(oldFire)oldFire.style.display='none';createArmory();createHud();installAchievements();installRuntime();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 
